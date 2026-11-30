@@ -17,6 +17,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
@@ -47,6 +48,7 @@ import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantRuntime
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantSettingsActivity
 import com.stasisstate.slatetv.settings.DefaultLauncherHelper
 import com.stasisstate.slatetv.settings.LauncherSettings
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.stasisstate.slatetv.shelf.ShelfManager
 import com.stasisstate.slatetv.shelf.ShelfPluginRegistry
@@ -109,7 +111,20 @@ class HomeActivity : AppCompatActivity() {
     }
     private lateinit var shelfController: HomeShelfController
     private lateinit var haControls: HomeAssistantControlsPanel
-    private var lastDockFocus: View? = null
+
+    /** Last home item the user focused; restored on every return to home and across process death. */
+    private var rememberedFocus: HomeFocusKey? = null
+
+    /** Last dock tile or pill the user focused; where Down from the shelf / HA row lands. */
+    private var lastDockRowFocus: HomeFocusKey? = null
+
+    /** A restore of [rememberedFocus] is outstanding; programmatic focus moves are not recorded meanwhile. */
+    private var focusRestorePending = true
+    private var initialFocusPlaced = false
+    private var dockLoaded = false
+    private var restoreRetries = 0
+    private var restoreRetryPosted = false
+    private var lastUserKeyAt = 0L
     private lateinit var dockAdapter: AppDockAdapter
     private lateinit var allAppsController: AllAppsOverlayController
     private lateinit var settingsController: SettingsDrawerController
@@ -190,6 +205,8 @@ class HomeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
+        rememberedFocus = HomeFocusKey.decode(savedInstanceState?.getStringArrayList(STATE_FOCUS))
+        lastDockRowFocus = HomeFocusKey.decode(savedInstanceState?.getStringArrayList(STATE_DOCK_ROW_FOCUS))
 
         bindViews()
         setupTipJar()
@@ -200,12 +217,14 @@ class HomeActivity : AppCompatActivity() {
                 val hadFocus = shelfController.hasFocus()
                 shelfController.render(shelves)
                 if (hadFocus && !shelfController.hasFocus()) restoreDockFocus()
+                attemptHomeFocusRestore()
             }
         }
         setupHomeAssistantControls()
         setupActionPills()
         setupOverlays()
         registerBackHandler()
+        hudContainer.viewTreeObserver.addOnGlobalFocusChangeListener { _, newFocus -> onHomeFocusChanged(newFocus) }
 
         currentSettings = app.launcherPreferences.load()
         applyUiPreferences(currentSettings)
@@ -302,6 +321,12 @@ class HomeActivity : AppCompatActivity() {
         ensureValidFocus()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        rememberedFocus?.let { outState.putStringArrayList(STATE_FOCUS, it.encode()) }
+        lastDockRowFocus?.let { outState.putStringArrayList(STATE_DOCK_ROW_FOCUS, it.encode()) }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         wallpaperCollectJob?.cancel()
@@ -314,6 +339,14 @@ class HomeActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val handled = dispatchHomeKey(event)
+        // Clicks run on key UP and can change the focused item's identity without moving focus
+        // (e.g. Next Shelf swaps the shelf under the focused button), so re-snapshot afterwards.
+        if (event.action == KeyEvent.ACTION_UP) rememberCurrentHomeFocus()
+        return handled
+    }
+
+    private fun dispatchHomeKey(event: KeyEvent): Boolean {
         if (handleDockReorderKey(event)) return true
         if (event.action == KeyEvent.ACTION_DOWN) {
             if (isIdleGalleryMode) {
@@ -325,6 +358,12 @@ class HomeActivity : AppCompatActivity() {
                 }
             } else {
                 resetIdleTimer()
+                // The user is driving focus now: drop any outstanding restore and remember the item
+                // they are acting on (this also catches focus that settled after a posted move).
+                lastUserKeyAt = SystemClock.uptimeMillis()
+                focusRestorePending = false
+                initialFocusPlaced = true
+                rememberCurrentHomeFocus()
             }
 
             when (event.keyCode) {
@@ -340,7 +379,6 @@ class HomeActivity : AppCompatActivity() {
                         if (haControls.hasFocus()) {
                             if (shelfController.requestFocus()) return true
                         } else if (!shelfController.hasFocus()) {
-                            lastDockFocus = currentFocus
                             if (haControls.requestFocus()) return true
                             if (shelfController.requestFocus()) return true
                         } else if (shelfController.moveVertical(KeyEvent.KEYCODE_DPAD_UP)) {
@@ -425,11 +463,9 @@ class HomeActivity : AppCompatActivity() {
             },
             onAppFocused = { info ->
                 val reordering = reorderingPackageName
-                focusedLabelText.text = if (reordering != null) {
-                    DockReorderController.prompt(reorderingLabel ?: info.label)
-                } else {
-                    info.label
-                }
+                setFocusedLabel(
+                    if (reordering != null) DockReorderController.prompt(reorderingLabel ?: info.label) else info.label,
+                )
             },
         )
         dockRecyclerView.layoutManager =
@@ -463,7 +499,7 @@ class HomeActivity : AppCompatActivity() {
             v.animate().scaleX(scale).scaleY(scale).setDuration(120L).start()
             button.setColorFilter(if (hasFocus) Color.parseColor("#0A0D12") else Color.WHITE)
             if (hasFocus) {
-                focusedLabelText.text = label
+                setFocusedLabel(label)
             }
         }
     }
@@ -475,8 +511,7 @@ class HomeActivity : AppCompatActivity() {
             onLaunchApp = { launchApp(it) },
             onAppContextAction = { showAppContextMenu(it, fromDock = false) },
             onClosed = {
-                hudContainer.visibility = View.VISIBLE
-                ensureValidFocus()
+                showHudAndRestoreFocus()
             },
         )
 
@@ -519,8 +554,7 @@ class HomeActivity : AppCompatActivity() {
                 }
             },
             onClosed = {
-                hudContainer.visibility = View.VISIBLE
-                ensureValidFocus()
+                showHudAndRestoreFocus()
             },
         )
     }
@@ -529,7 +563,7 @@ class HomeActivity : AppCompatActivity() {
         haControls = HomeAssistantControlsPanel(
             container = findViewById(R.id.homeAssistantControls),
             scope = lifecycleScope,
-            onFocusLabel = { focusedLabelText.text = it },
+            onFocusLabel = { setFocusedLabel(it) },
             onDialogOpen = { open ->
                 isContextMenuOpen = open
                 if (open) mainHandler.removeCallbacks(enterIdleRunnable) else resetIdleTimer()
@@ -544,6 +578,7 @@ class HomeActivity : AppCompatActivity() {
                     val hadFocus = haControls.hasFocus()
                     haControls.render(config, entities)
                     if (hadFocus && !haControls.hasFocus()) restoreDockFocus()
+                    attemptHomeFocusRestore()
                 }
         }
         lifecycleScope.launch {
@@ -724,6 +759,7 @@ class HomeActivity : AppCompatActivity() {
             val loaded = app.appRepository.loadInstalledApps(currentSettings.showSideloadedApps)
             if (isDestroyed || isFinishing) return@launch
             allInstalledApps = loaded
+            dockLoaded = true
             app.dockPreferences.seedDefaultsIfNeeded(loaded.map { it.packageName })
 
             val hidden = app.dockPreferences.getHiddenPackages()
@@ -881,7 +917,7 @@ class HomeActivity : AppCompatActivity() {
         reorderingPackageName = appInfo.packageName
         reorderingLabel = appInfo.label
         dockAdapter.setReorderingPackage(appInfo.packageName)
-        focusedLabelText.text = DockReorderController.prompt(appInfo.label)
+        setFocusedLabel(DockReorderController.prompt(appInfo.label))
         mainHandler.removeCallbacks(enterIdleRunnable)
         publishDockOrder(appInfo.packageName)
     }
@@ -893,7 +929,7 @@ class HomeActivity : AppCompatActivity() {
         reorderingLabel = null
         dockReorder.exit()
         if (::dockAdapter.isInitialized) dockAdapter.setReorderingPackage(null)
-        if (::focusedLabelText.isInitialized) focusedLabelText.text = label.orEmpty()
+        if (::focusedLabelText.isInitialized) setFocusedLabel(label.orEmpty())
         if (::dockRecyclerView.isInitialized) focusDockPackage(pkg)
         if (::settingsController.isInitialized) resetIdleTimer()
     }
@@ -920,7 +956,7 @@ class HomeActivity : AppCompatActivity() {
                 dockRecyclerView.findViewHolderForAdapterPosition(newIndex)?.itemView?.requestFocus()
             }
         }
-        reorderingLabel?.let { focusedLabelText.text = DockReorderController.prompt(it) }
+        reorderingLabel?.let { setFocusedLabel(DockReorderController.prompt(it)) }
     }
 
     private fun focusDockPackage(packageName: String) {
@@ -959,6 +995,8 @@ class HomeActivity : AppCompatActivity() {
     private fun exitIdleGalleryMode() {
         if (!isIdleGalleryMode && hudContainer.alpha >= 0.99f && hudContainer.visibility == View.VISIBLE) return
         isIdleGalleryMode = false
+        // Re-enabling the HUD lets the framework auto-focus its first focusable; that is not a user choice.
+        focusRestorePending = true
         hudContainer.animate().cancel()
         hudContainer.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         if (!allAppsController.isVisible && !settingsController.isVisible) {
@@ -978,24 +1016,162 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
+    /** Moves focus from the shelf / HA row back down to the dock tile or pill the user last used. */
     private fun restoreDockFocus() {
         shelfController.clearPendingFocus()
-        if (lastDockFocus?.takeIf { it.isAttachedToWindow && it.isShown }?.requestFocus() != true &&
-            dockRecyclerView.getChildAt(0)?.requestFocus() != true) btnAllApps.requestFocus()
+        // A render while stopped must not move focus; the next return to home restores it.
+        if (!isHomeWindowVisible()) return
+        if (!focusDockRow(lastDockRowFocus) && dockRecyclerView.getChildAt(0)?.requestFocus() != true) {
+            btnAllApps.requestFocus()
+        }
     }
 
+    /**
+     * Updates the wrap_content label under the dock. Focus can land during a layout pass (the dock
+     * RecyclerView hands focus to a child in dispatchLayoutStep3); a requestLayout made then is
+     * dropped once the ancestors finish laying out, leaving the label at its old width (blank or
+     * ellipsized), so re-request it after the pass.
+     */
+    private fun setFocusedLabel(text: CharSequence) {
+        focusedLabelText.text = text
+        if (focusedLabelText.isInLayout) focusedLabelText.post { focusedLabelText.requestLayout() }
+    }
+
+    /** After an overlay closes: show the HUD and put focus back where the user left it. */
+    private fun showHudAndRestoreFocus() {
+        // Showing the HUD makes the framework auto-focus its first focusable (the first dock tile);
+        // mark the restore pending first so that pick isn't remembered as the user's.
+        focusRestorePending = true
+        hudContainer.visibility = View.VISIBLE
+        ensureValidFocus()
+    }
+
+    /** Re-focuses whatever the user last had focused on home (see [attemptHomeFocusRestore]). */
     private fun ensureValidFocus() {
+        focusRestorePending = true
+        restoreRetries = 0
+        attemptHomeFocusRestore()
+    }
+
+    /**
+     * Focus can only be judged while the window is showing: once stopped the decor view is
+     * INVISIBLE, so every view reports !isShown and any "repair" would wrongly move focus.
+     */
+    private fun isHomeWindowVisible(): Boolean =
+        lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && window.decorView.isShown
+
+    private fun isHomeFocusBlocked(): Boolean =
+        allAppsController.isVisible || settingsController.isVisible || isIdleGalleryMode
+
+    private fun attemptHomeFocusRestore() {
+        if (!focusRestorePending || !isHomeWindowVisible()) return
         val reordering = reorderingPackageName
         if (reordering != null) {
+            focusRestorePending = false
             focusDockPackage(reordering)
             return
         }
-        FocusGuard.ensureHomeFocus(
-            currentFocus = currentFocus,
-            dockRecyclerView = dockRecyclerView,
-            fallbackFocusView = btnAllApps,
-            isOverlayOpen = allAppsController.isVisible || settingsController.isVisible || isIdleGalleryMode,
-        )
+        if (isHomeFocusBlocked()) return
+
+        val key = rememberedFocus
+        val current = currentFocus?.takeIf { it.isShown }?.let(::focusKeyFor)
+        if (current != null && (key?.sameItem(current) ?: initialFocusPlaced)) {
+            completeHomeFocusRestore(current)
+            return
+        }
+        when (key) {
+            is HomeFocusKey.ShelfCard, is HomeFocusKey.ShelfAction -> when (shelfController.restoreFocus(key)) {
+                ShelfCardFocus.FOCUSED -> return completeHomeFocusRestore(currentFocus?.let(::focusKeyFor))
+                ShelfCardFocus.PENDING -> return // the card focuses after layout; the listener completes
+                ShelfCardFocus.UNAVAILABLE -> Unit
+            }
+            is HomeFocusKey.HaTile -> if (haControls.restoreFocus(key)) {
+                return completeHomeFocusRestore(currentFocus?.let(::focusKeyFor))
+            }
+            else -> Unit
+        }
+        // Dock row: the remembered tile/pill itself, otherwise the dock spot the user came from.
+        // A missing shelf/HA target keeps the restore pending in case its row is still loading.
+        val inDockRow = key == null || key is HomeFocusKey.Dock || key is HomeFocusKey.Pill
+        if (focusDockRow(if (inDockRow) key else lastDockRowFocus) && inDockRow) {
+            completeHomeFocusRestore(currentFocus?.let(::focusKeyFor))
+        }
+    }
+
+    private fun completeHomeFocusRestore(focused: HomeFocusKey?) {
+        focusRestorePending = false
+        initialFocusPlaced = true
+        focused?.let(::recordHomeFocus)
+    }
+
+    /** Focuses the dock-row target for [key]; false if the dock isn't loaded or laid out yet (a retry is posted). */
+    private fun focusDockRow(key: HomeFocusKey?): Boolean {
+        if (!dockLoaded) return false
+        return when (val target = resolveDockRowTarget(dockAdapter.currentList.map { it.packageName }, key)) {
+            is DockRowTarget.Pill -> pillFor(target.id).requestFocus()
+            is DockRowTarget.Item -> {
+                val view = dockRecyclerView.layoutManager?.findViewByPosition(target.index)
+                if (view?.requestFocus() == true) {
+                    true
+                } else {
+                    dockRecyclerView.scrollToPosition(target.index)
+                    scheduleHomeFocusRetry()
+                    false
+                }
+            }
+        }
+    }
+
+    private fun scheduleHomeFocusRetry() {
+        if (restoreRetryPosted || restoreRetries >= MAX_FOCUS_RETRIES) return
+        restoreRetryPosted = true
+        restoreRetries++
+        dockRecyclerView.post {
+            restoreRetryPosted = false
+            attemptHomeFocusRestore()
+        }
+    }
+
+    private fun pillFor(id: String): View = when (id) {
+        HomeFocusKey.PILL_NEXT_PHOTO -> btnNextPhoto
+        HomeFocusKey.PILL_SETTINGS -> btnSettings
+        else -> btnAllApps
+    }
+
+    private fun focusKeyFor(view: View): HomeFocusKey? = when (view) {
+        btnAllApps -> HomeFocusKey.Pill(HomeFocusKey.PILL_ALL_APPS)
+        btnNextPhoto -> HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO)
+        btnSettings -> HomeFocusKey.Pill(HomeFocusKey.PILL_SETTINGS)
+        else -> dockRecyclerView.findContainingItemView(view)?.let { item ->
+            val position = dockRecyclerView.getChildAdapterPosition(item)
+            dockAdapter.currentList.getOrNull(position)?.let { HomeFocusKey.Dock(it.packageName, position) }
+        } ?: shelfController.focusKeyFor(view) ?: haControls.focusKeyFor(view)
+    }
+
+    /**
+     * Global focus listener. Only focus the user drove (a D-pad press just now, home window
+     * focused) is remembered: not the framework's default or fallback picks when a focused view
+     * is removed, focus moves while stopped or behind a dialog, or our own restore fallbacks.
+     */
+    private fun onHomeFocusChanged(newFocus: View?) {
+        if (newFocus == null || !isHomeWindowVisible() || isHomeFocusBlocked()) return
+        val key = focusKeyFor(newFocus) ?: return
+        if (focusRestorePending) {
+            if (rememberedFocus?.sameItem(key) == true) completeHomeFocusRestore(key)
+            return
+        }
+        if (hasWindowFocus() && SystemClock.uptimeMillis() - lastUserKeyAt < USER_FOCUS_WINDOW_MS) recordHomeFocus(key)
+    }
+
+    /** Remembers the currently focused home item, if the user is the one driving focus right now. */
+    private fun rememberCurrentHomeFocus() {
+        if (focusRestorePending || !hasWindowFocus() || !isHomeWindowVisible() || isHomeFocusBlocked()) return
+        currentFocus?.let(::focusKeyFor)?.let(::recordHomeFocus)
+    }
+
+    private fun recordHomeFocus(key: HomeFocusKey) {
+        rememberedFocus = key
+        if (key is HomeFocusKey.Dock || key is HomeFocusKey.Pill) lastDockRowFocus = key
     }
 
     private fun updateOfflineIndicator() {
@@ -1030,4 +1206,11 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val STATE_FOCUS = "home_focus"
+        const val STATE_DOCK_ROW_FOCUS = "home_dock_row_focus"
+        const val MAX_FOCUS_RETRIES = 5
+        const val USER_FOCUS_WINDOW_MS = 1_000L
+    }
 }

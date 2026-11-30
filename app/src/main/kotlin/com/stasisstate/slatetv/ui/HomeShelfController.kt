@@ -64,7 +64,8 @@ internal class HomeShelfController(
     private val cards = container.findViewById<RecyclerView>(R.id.homeShelfCards)
     private var shelves = emptyList<HomeShelf>()
     private var selected: HomeShelf? = null
-    private var pendingCardFocus = false
+    /** Adapter position waiting to take focus once laid out, or null. */
+    private var pendingCardIndex: Int? = null
     private var launchJob: Job? = null
     private val adapter = HomeShelfAdapter(context, scope, client) { card ->
         if (selected?.data?.items?.contains(card) == true) {
@@ -79,7 +80,7 @@ internal class HomeShelfController(
         cards.itemAnimator = null
         cards.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
             override fun onChildViewAttachedToWindow(view: View) {
-                if (pendingCardFocus) cards.post { retryPendingCardFocus() }
+                if (pendingCardIndex != null) cards.post { retryPendingCardFocus() }
             }
 
             override fun onChildViewDetachedFromWindow(view: View) = Unit
@@ -101,9 +102,9 @@ internal class HomeShelfController(
         if (selected?.plugin?.id != shelf?.plugin?.id) cards.scrollToPosition(0)
         selected = shelf
         container.visibility = if (shelf == null) View.GONE else View.VISIBLE
-        if (shelf == null || shelf.data.items.isEmpty()) pendingCardFocus = false
+        if (shelf == null || shelf.data.items.isEmpty()) pendingCardIndex = null
         adapter.submitList(shelf?.data?.items.orEmpty()) {
-            if (pendingCardFocus && container.visibility == View.VISIBLE) cards.post { retryPendingCardFocus() }
+            if (pendingCardIndex != null && container.visibility == View.VISIBLE) cards.post { retryPendingCardFocus() }
         }
         title.text = shelf?.data?.shelfTitle
         val activity = shelf?.data?.guideActivityClassName
@@ -147,27 +148,69 @@ internal class HomeShelfController(
 
     /** Drops any deferred first-card focus (focus moved elsewhere: overlay, Gallery Mode, dock). */
     fun clearPendingFocus() {
-        pendingCardFocus = false
+        pendingCardIndex = null
         launchJob?.cancel()
+    }
+
+    /** Stable key for [view] if it is a focusable item of this shelf, else null. */
+    fun focusKeyFor(view: View): HomeFocusKey? {
+        val shelfId = selected?.plugin?.id ?: return null
+        if (view === guide) return HomeFocusKey.ShelfAction(shelfId, HomeFocusKey.SHELF_ACTION_GUIDE)
+        if (view === next) return HomeFocusKey.ShelfAction(shelfId, HomeFocusKey.SHELF_ACTION_NEXT)
+        val item = cards.findContainingItemView(view) ?: return null
+        val position = cards.getChildAdapterPosition(item)
+        val card = adapter.currentList.getOrNull(position) ?: return null
+        return HomeFocusKey.ShelfCard(shelfId, card.id, position)
+    }
+
+    /**
+     * Re-focuses a remembered shelf item, switching back to its shelf if another one is showing.
+     * A card that no longer exists falls back to the nearest card of the same shelf. UNAVAILABLE
+     * when the shelf is hidden or gone.
+     */
+    fun restoreFocus(key: HomeFocusKey): ShelfCardFocus {
+        val shelfId = when (key) {
+            is HomeFocusKey.ShelfCard -> key.shelfId
+            is HomeFocusKey.ShelfAction -> key.shelfId
+            else -> return ShelfCardFocus.UNAVAILABLE
+        }
+        val target = shelves.firstOrNull { it.plugin.id == shelfId } ?: return ShelfCardFocus.UNAVAILABLE
+        if (selected?.plugin?.id != shelfId) show(target)
+        if (container.visibility != View.VISIBLE) return ShelfCardFocus.UNAVAILABLE
+        if (key is HomeFocusKey.ShelfAction) {
+            val action = if (key.action == HomeFocusKey.SHELF_ACTION_GUIDE) guide else next
+            if (action.visibility == View.VISIBLE && action.requestFocus()) return ShelfCardFocus.FOCUSED
+            return focusFirstCard().takeUnless { it == ShelfCardFocus.UNAVAILABLE }
+                ?: if (focusHeaderAction()) ShelfCardFocus.FOCUSED else ShelfCardFocus.UNAVAILABLE
+        }
+        key as HomeFocusKey.ShelfCard
+        val index = resolveListIndex(target.data.items.map { it.id }, key.cardId, key.index)
+            ?: return if (focusHeaderAction()) ShelfCardFocus.FOCUSED else ShelfCardFocus.UNAVAILABLE
+        return focusCard(index)
     }
 
     private fun hasCards() = selected?.data?.items?.isNotEmpty() == true
 
-    private fun focusFirstCardNow(): Boolean {
-        val firstVisible = cards.layoutManager?.findViewByPosition(0) ?: cards.getChildAt(0)
-        return firstVisible?.requestFocus() == true
+    private fun focusCardNow(index: Int): Boolean {
+        val view = cards.layoutManager?.findViewByPosition(index) ?: if (index == 0) cards.getChildAt(0) else null
+        return view?.requestFocus() == true
     }
 
     private fun retryPendingCardFocus() {
-        if (pendingCardFocus && container.visibility == View.VISIBLE && focusFirstCardNow()) pendingCardFocus = false
+        val index = pendingCardIndex ?: return
+        if (container.visibility == View.VISIBLE && focusCardNow(index)) pendingCardIndex = null
     }
 
-    private fun focusFirstCard(): ShelfCardFocus {
-        val result = resolveCardFocus(focusFirstCardNow(), container.visibility == View.VISIBLE, hasCards())
+    private fun focusFirstCard(): ShelfCardFocus = focusCard(0)
+
+    private fun focusCard(index: Int): ShelfCardFocus {
+        val focusedNow = focusCardNow(index)
+        val result = resolveCardFocus(focusedNow, container.visibility == View.VISIBLE, hasCards())
         when (result) {
-            ShelfCardFocus.FOCUSED -> pendingCardFocus = false
+            ShelfCardFocus.FOCUSED -> pendingCardIndex = null
             ShelfCardFocus.PENDING -> {
-                pendingCardFocus = true
+                pendingCardIndex = index
+                cards.scrollToPosition(index)
                 cards.post { retryPendingCardFocus() }
             }
             ShelfCardFocus.UNAVAILABLE -> Unit

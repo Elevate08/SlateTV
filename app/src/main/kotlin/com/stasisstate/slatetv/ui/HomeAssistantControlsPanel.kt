@@ -61,6 +61,22 @@ internal class HomeAssistantControlsPanel(
     /** Focuses the first tile; false when the row is hidden. */
     fun requestFocus(): Boolean = isVisible && tiles.getChildAt(0)?.requestFocus() == true
 
+    /** Stable key for [view] if it is (inside) one of the tiles, else null. */
+    fun focusKeyFor(view: View): HomeFocusKey? {
+        var child: View = view
+        while (child.parent !== tiles) child = child.parent as? View ?: return null
+        val index = tiles.indexOfChild(child)
+        val entityId = current.getOrNull(index)?.entityId ?: return null
+        return HomeFocusKey.HaTile(entityId, index)
+    }
+
+    /** Re-focuses a remembered tile, or the nearest tile if it was removed; false when the row is hidden. */
+    fun restoreFocus(key: HomeFocusKey.HaTile): Boolean {
+        if (!isVisible) return false
+        val index = resolveListIndex(current.map { it.entityId }, key.entityId, key.index) ?: return false
+        return tiles.getChildAt(index)?.requestFocus() == true
+    }
+
     private fun bindTile(tile: View, entity: HaEntity) {
         tile.tag = entity.entityId
         val name = entity.friendlyName
