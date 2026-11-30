@@ -3,6 +3,7 @@ package com.stasisstate.slatetv.settings
 import android.content.Context
 import android.content.SharedPreferences
 import com.stasisstate.slatetv.wallpaper.plugins.AmbientSlatePlugin
+import com.stasisstate.slatetv.wallpaper.plugins.SlateCollectionPlugin
 
 data class LauncherSettings(
     val activePluginId: String = AmbientSlatePlugin.PLUGIN_ID,
@@ -38,9 +39,21 @@ data class LauncherSettings(
         }
 }
 
-class LauncherPreferences(context: Context) {
+class LauncherPreferences(
+    context: Context,
+    isFreshInstall: () -> Boolean = { detectFreshInstall(context) },
+) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    init {
+        // Decide the background source once and persist it: fresh installs open on the bundled
+        // Slate Collection, while upgrading users who never picked a source keep Ambient Slate.
+        if (!prefs.contains(KEY_ACTIVE_PLUGIN)) {
+            val fresh = runCatching(isFreshInstall).getOrDefault(false)
+            prefs.edit().putString(KEY_ACTIVE_PLUGIN, initialActivePluginId(fresh)).apply()
+        }
+    }
 
     fun load(): LauncherSettings = LauncherSettings(
         activePluginId = prefs.getString(KEY_ACTIVE_PLUGIN, AmbientSlatePlugin.PLUGIN_ID)
@@ -91,6 +104,17 @@ class LauncherPreferences(context: Context) {
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_SHOW_SIDELOADED = "show_sideloaded_apps"
         private const val KEY_SHOW_CALENDAR_EVENTS = "show_calendar_events"
+
+        /** Background source written the first time preferences are opened on this device. */
+        internal fun initialActivePluginId(isFreshInstall: Boolean): String =
+            if (isFreshInstall) SlateCollectionPlugin.PLUGIN_ID else AmbientSlatePlugin.PLUGIN_ID
+
+        /** True when this app has never been updated in place (install time equals last update time). */
+        private fun detectFreshInstall(context: Context): Boolean {
+            @Suppress("DEPRECATION")
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            return info.firstInstallTime == info.lastUpdateTime
+        }
 
         val ROTATION_OPTIONS = listOf(0, 60, 180, 300, 600, 1800)
         val IDLE_OPTIONS = listOf(0, 20, 45, 120)

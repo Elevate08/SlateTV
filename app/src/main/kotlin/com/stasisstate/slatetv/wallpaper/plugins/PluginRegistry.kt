@@ -4,7 +4,7 @@ import android.content.Context
 import com.stasisstate.slatetv.plugin.api.BackgroundPlugin
 
 /**
- * Unified registry of built-in background providers (Ambient Slate, Local Photos, Immich Photos)
+ * Unified registry of built-in background providers (Ambient Slate, Local Photos, Slate Collection, Immich Photos)
  * and user-installed zero-code JSON background extensions.
  */
 class PluginRegistry(

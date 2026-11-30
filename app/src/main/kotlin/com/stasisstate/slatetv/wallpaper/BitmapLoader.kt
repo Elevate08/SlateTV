@@ -87,6 +87,11 @@ class BitmapLoader(
                     decoded
                 }
 
+                uri.startsWith(ASSET_SCHEME) -> {
+                    val path = parseAssetUri(uri) ?: return@withContext null
+                    decodeAssetToBackdrop(path, media, targetWidth, targetHeight)
+                }
+
                 uri.startsWith("file:") -> {
                     val file = parseLocalFileUri(uri) ?: return@withContext null
                     if (!file.exists()) return@withContext null
@@ -201,6 +206,42 @@ class BitmapLoader(
         )
     }
 
+    /**
+     * Decodes a wallpaper bundled in the APK's assets. Assets are already local, so they are
+     * streamed straight from the APK (never copied into the disk cache) and downsampled exactly
+     * like cached files. Bundled wallpapers are landscape and carry no EXIF rotation.
+     */
+    private fun decodeAssetToBackdrop(
+        assetPath: String,
+        media: BackgroundMedia,
+        targetWidth: Int,
+        targetHeight: Int,
+    ): LoadedBackdrop? {
+        val assets = context.assets
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        assets.open(assetPath).use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = calculateInSampleSize(
+                bounds.outWidth,
+                bounds.outHeight,
+                targetWidth.coerceIn(640, 1920),
+                targetHeight.coerceIn(360, 1080),
+            )
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val bitmap = assets.open(assetPath).use { BitmapFactory.decodeStream(it, null, decodeOpts) } ?: return null
+        return LoadedBackdrop(
+            mediaId = media.id,
+            primaryBitmap = bitmap,
+            blurredBackgroundBitmap = null,
+            subtitle = media.subtitle,
+            isPortrait = bitmap.height > bitmap.width,
+            smartPortraitBlurApplied = false,
+        )
+    }
+
     private fun applyExifOrientation(file: File, bitmap: Bitmap): Bitmap {
         val orientation = runCatching {
             ExifInterface(file.absolutePath).getAttributeInt(
@@ -267,6 +308,24 @@ class BitmapLoader(
     companion object {
         const val MAX_DOWNLOAD_BYTES = 16L * 1024L * 1024L
         private const val MAX_DECODED_PIXELS = 4_500_000L // ~18 MB ARGB_8888 ceiling even for panoramas
+
+        /** Bundled-asset scheme: `asset://wallpapers/<name>.webp` maps to `assets/wallpapers/<name>.webp`. */
+        const val ASSET_SCHEME = "asset://"
+        private const val ALLOWED_ASSET_DIR = "wallpapers/"
+        private val ASSET_PATH_PATTERN = Regex("[A-Za-z0-9._-]+")
+
+        /**
+         * Returns the asset path for an `asset://` URI, or null if it is malformed or points outside the
+         * bundled wallpapers directory (no traversal, no nested folders, no query/fragment).
+         */
+        internal fun parseAssetUri(uri: String): String? {
+            if (!uri.startsWith(ASSET_SCHEME)) return null
+            val path = uri.removePrefix(ASSET_SCHEME)
+            if (!path.startsWith(ALLOWED_ASSET_DIR)) return null
+            val name = path.removePrefix(ALLOWED_ASSET_DIR)
+            if (!ASSET_PATH_PATTERN.matches(name) || name.startsWith('.')) return null
+            return path
+        }
 
         internal fun parseLocalFileUri(uri: String): File? {
             if (!uri.startsWith("file:", ignoreCase = true)) return null

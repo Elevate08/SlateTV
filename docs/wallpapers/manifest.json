@@ -1,0 +1,142 @@
+[
+  {
+    "id": "dawn-mesh",
+    "file": "01-dawn-mesh.png",
+    "name": "Dawn Mesh",
+    "style": "Soft gradient mesh",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. A broad apricot glow diffusing into smoky lavender, plum shadows and gentle film grain, no distinct objects. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "deep-ocean",
+    "file": "02-deep-ocean.png",
+    "name": "Deep Ocean",
+    "style": "Underwater gradient",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Open deep navy water grading to teal, barely visible shafts of light descending from above on the right. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "layered-peaks",
+    "file": "03-layered-peaks.png",
+    "name": "Layered Peaks",
+    "style": "Flat vector landscape",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Overlapping cut-flat mountain silhouettes at dusk, receding through muted blues and purples, low inky foreground ridge. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "ink-hills",
+    "file": "04-ink-hills.png",
+    "name": "Ink Hills",
+    "style": "Sumi-e ink wash",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Sparse Japanese ink-wash hills dissolving into warm stone paper mist. Off-white paper peeks through at middle right, diluted charcoal washes shade the foreground and left. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "bauhaus",
+    "file": "05-bauhaus.png",
+    "name": "Bauhaus",
+    "style": "Bauhaus geometry",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. A spare asymmetric arrangement of a mustard disc, rust rectangle and teal semicircular arc on matte charcoal, crisply balanced negative space. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "concrete",
+    "file": "06-concrete.png",
+    "name": "Concrete",
+    "style": "Architectural photography",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Close crop of massive intersecting board-formed concrete planes, monochrome, one diagonal pool of soft daylight against deep architectural shadow. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "aurora",
+    "file": "07-aurora.png",
+    "name": "Aurora",
+    "style": "Night landscape",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. A single slender folded green and violet aurora ribbon floats over an almost black sky and thin distant horizon. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "dunes",
+    "file": "08-dunes.png",
+    "name": "Dunes",
+    "style": "Desert photography",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. One long silky dune crest picks up soft warm side light above a broad umber shadow, low saturation and generous negative space. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "misty-forest",
+    "file": "09-misty-forest.png",
+    "name": "Misty Forest",
+    "style": "Atmospheric forest photography",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. A distant stand of dark evergreen trees recedes into ribbons of desaturated green fog. Lower foreground resolves into a dark mass. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "liquid-glass",
+    "file": "10-liquid-glass.png",
+    "name": "Liquid Glass",
+    "style": "Abstract glass sculpture",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. A single translucent fluid glass wave twists gently in darkness, with delicate iridescent reflections tracing its edge. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "paper-waves",
+    "file": "11-paper-waves.png",
+    "name": "Paper Waves",
+    "style": "Layered paper cut",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Three gently curling ocean wave profiles in teal and sea green cut from tactile matte paper, slight cast shadows, deep teal plain foreground. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "retro-horizon",
+    "file": "12-retro-horizon.png",
+    "name": "Retro Horizon",
+    "style": "Retro sunset",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. A muted dusty pink striped setting sun in a plum sky above a faint perspective grid horizon fading into dark plum foreground, restrained 1980s print. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "botanical-line",
+    "file": "13-botanical-line.png",
+    "name": "Botanical Line",
+    "style": "Botanical line drawing",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. A delicate fern frond and a partial monstera leaf drawn in thin pale lines enter from the upper right edge of a dark slate field. Sparse meticulous botanical engraving. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "long-exposure-sea",
+    "file": "14-long-exposure-sea.png",
+    "name": "Long Exposure Sea",
+    "style": "Long-exposure photography",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Minimal blue-hour seascape with glassy still water and a single straight horizon. Ink blue sky meets steel-blue water, soft tonality. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "distant-planet",
+    "file": "15-distant-planet.png",
+    "name": "Distant Planet",
+    "style": "Space landscape",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. A large softly lit planet limb grazes the right edge, a restrained mineral blue atmospheric rim against near-black space with only a few sparse stars. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "scandi-shapes",
+    "file": "16-scandi-shapes.png",
+    "name": "Scandi Shapes",
+    "style": "Scandinavian abstract collage",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Oversized rounded organic oat, sand, clay and sage shapes nestled together on a deep warm base, just a few terrazzo flecks. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "topo-lines",
+    "file": "17-topo-lines.png",
+    "name": "Topo Lines",
+    "style": "Topographic linework",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Subtle monochrome contour lines loop around a few imaginary elevations, soft gray fine strokes widely spaced on near-black, fading toward the bottom. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "low-poly",
+    "file": "18-low-poly.png",
+    "name": "Low Poly",
+    "style": "Faceted abstraction",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Large angular triangular facets shift from deep purple to midnight blue, a crystalline matte surface with gently differentiated planes. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "watercolor-wash",
+    "file": "19-watercolor-wash.png",
+    "name": "Watercolor Wash",
+    "style": "Abstract watercolor",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Dusty rose pigment blooms into a blue-gray watercolor wash with subtle paper tooth, softly pooled edges and muted pastel color concentrated at mid-right, slate-blue foreground. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  },
+  {
+    "id": "art-deco",
+    "file": "20-art-deco.png",
+    "name": "Art Deco",
+    "style": "Art Deco linework",
+    "prompt": "Generate one edge-to-edge 16:9 wide landscape TV wallpaper. Thin antique gold lines form two overlapping architectural fan arches at upper right on deep navy, spare and elegant with large untouched fields. Premium, clean and uncluttered. Keep the entire lower third and top left quiet and mid-dark for legible white overlays. Render only the wallpaper, absolutely no text, letters, logos, watermarks, signatures, people, faces, animals, brands, devices or UI."
+  }
+]

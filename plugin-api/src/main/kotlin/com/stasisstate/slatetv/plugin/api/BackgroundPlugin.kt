@@ -32,6 +32,7 @@ data class PluginRequestContext(
  * - an `http://` or `https://` URL (fetched with origin-bound [headers])
  * - a `file://` URI inside the launcher's storage/cache
  * - an `ambient://` URI for zero-network procedural gradients
+ * - an `asset://wallpapers/<name>` URI for a wallpaper bundled in the launcher APK (built-in plugins only)
  */
 data class BackgroundMedia(
     val id: String,

@@ -17,6 +17,7 @@ import com.stasisstate.slatetv.wallpaper.WallpaperManager
 import com.stasisstate.slatetv.wallpaper.plugins.AmbientSlatePlugin
 import com.stasisstate.slatetv.wallpaper.plugins.LocalFolderPlugin
 import com.stasisstate.slatetv.wallpaper.plugins.PluginRegistry
+import com.stasisstate.slatetv.wallpaper.plugins.SlateCollectionPlugin
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +82,7 @@ class SlateApplication : Application() {
             context = this,
             ambientPlugin = AmbientSlatePlugin(),
             localPlugin = LocalFolderPlugin(this),
-            extraBuiltInPlugins = listOf(BuiltInImmichPlugin(this)),
+            extraBuiltInPlugins = listOf(SlateCollectionPlugin(), BuiltInImmichPlugin(this)),
             jsonExtensionProvider = { extensionRegistry.backgroundPlugins() },
             legacyBuiltInAliases = mapOf(
                 BuiltInImmichPlugin.LEGACY_EXTERNAL_ID to BuiltInImmichPlugin.PLUGIN_ID,
