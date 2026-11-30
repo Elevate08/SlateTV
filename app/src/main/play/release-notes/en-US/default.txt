@@ -1,3 +1,3 @@
-1.0.0-beta.9
-- Home Assistant: sign in with your username and password instead of pasting a token. Servers on your network are found automatically, and you can also set it up from a computer over adb.
-- Redesigned pickers for home controls, doorbells and cameras: grouped by room, with current state and suggested doorbells and cameras.
+1.0.0-beta.10
+- New Slate Collection: 20 built-in wallpapers in a range of styles, available offline. New installs start with it.
+- Returning to the home screen now keeps your place: the app, row or control you left from stays selected instead of jumping to All Apps.
