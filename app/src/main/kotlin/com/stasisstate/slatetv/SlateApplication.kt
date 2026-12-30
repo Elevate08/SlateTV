@@ -6,7 +6,6 @@ import com.stasisstate.slatetv.apps.AppRepository
 import com.stasisstate.slatetv.apps.DockPreferences
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantRuntime
 import com.stasisstate.slatetv.connector.immich.BuiltInImmichPlugin
-import com.stasisstate.slatetv.connector.livetv.BuiltInLiveTvShelfPlugin
 import com.stasisstate.slatetv.settings.LauncherPreferences
 import com.stasisstate.slatetv.wallpaper.BitmapLoader
 import com.stasisstate.slatetv.wallpaper.WallpaperDiskCache
