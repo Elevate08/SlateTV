@@ -117,6 +117,9 @@ class HomeActivity : AppCompatActivity() {
     /** Last dock tile or pill the user focused; where Down from the shelf / HA row lands. */
     private var lastDockRowFocus: HomeFocusKey? = null
 
+    /** Last item other than the Settings gear the user focused; where Down from the gear returns. */
+    private var lastBelowGearFocus: HomeFocusKey? = null
+
     /** A restore of [rememberedFocus] is outstanding; programmatic focus moves are not recorded meanwhile. */
     private var focusRestorePending = true
     private var initialFocusPlaced = false
@@ -206,6 +209,7 @@ class HomeActivity : AppCompatActivity() {
         setContentView(R.layout.activity_home)
         rememberedFocus = HomeFocusKey.decode(savedInstanceState?.getStringArrayList(STATE_FOCUS))
         lastDockRowFocus = HomeFocusKey.decode(savedInstanceState?.getStringArrayList(STATE_DOCK_ROW_FOCUS))
+        lastBelowGearFocus = HomeFocusKey.decode(savedInstanceState?.getStringArrayList(STATE_BELOW_GEAR_FOCUS))
 
         bindViews()
         setupTipJar()
@@ -323,6 +327,7 @@ class HomeActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         rememberedFocus?.let { outState.putStringArrayList(STATE_FOCUS, it.encode()) }
         lastDockRowFocus?.let { outState.putStringArrayList(STATE_DOCK_ROW_FOCUS, it.encode()) }
+        lastBelowGearFocus?.let { outState.putStringArrayList(STATE_BELOW_GEAR_FOCUS, it.encode()) }
     }
 
     override fun onDestroy() {
@@ -374,6 +379,10 @@ class HomeActivity : AppCompatActivity() {
 
                 KeyEvent.KEYCODE_DPAD_UP -> {
                     if (event.repeatCount == 0 && !allAppsController.isVisible && !settingsController.isVisible) {
+                        if (btnSettings.hasFocus()) {
+                            enterIdleGalleryMode()
+                            return true
+                        }
                         if (haControls.hasFocus()) {
                             if (shelfController.requestFocus()) return true
                         } else if (!shelfController.hasFocus()) {
@@ -382,16 +391,24 @@ class HomeActivity : AppCompatActivity() {
                         } else if (shelfController.moveVertical(KeyEvent.KEYCODE_DPAD_UP)) {
                             return true
                         }
-                        enterIdleGalleryMode()
+                        // Above the top row sits the gear; Up again from there enters Gallery Mode.
+                        shelfController.clearPendingFocus()
+                        btnSettings.requestFocus()
                         return true
                     }
                 }
 
                 KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    // Nothing sits beside the gear; focus search would jump down to a lower row.
+                    if (btnSettings.hasFocus()) return true
                     if (shelfController.hasFocus() && shelfController.moveHorizontal(event.keyCode)) return true
                 }
 
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (btnSettings.hasFocus()) {
+                        returnFocusFromGear()
+                        return true
+                    }
                     if (shelfController.hasFocus() && !allAppsController.isVisible && !settingsController.isVisible) {
                         if (!shelfController.moveVertical(KeyEvent.KEYCODE_DPAD_DOWN) && !haControls.requestFocus()) {
                             restoreDockFocus()
@@ -1020,6 +1037,17 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
+    /** Down from the gear: back to the row the user came up from, else the top-most row left. */
+    private fun returnFocusFromGear() {
+        val returned = when (val key = lastBelowGearFocus) {
+            is HomeFocusKey.ShelfCard, is HomeFocusKey.ShelfAction ->
+                shelfController.restoreFocus(key) != ShelfCardFocus.UNAVAILABLE
+            is HomeFocusKey.HaTile -> haControls.restoreFocus(key)
+            else -> focusDockRow(key)
+        }
+        if (!returned && !shelfController.requestFocus() && !haControls.requestFocus()) restoreDockFocus()
+    }
+
     /**
      * Updates the wrap_content label under the dock. Focus can land during a layout pass (the dock
      * RecyclerView hands focus to a child in dispatchLayoutStep3); a requestLayout made then is
@@ -1079,6 +1107,9 @@ class HomeActivity : AppCompatActivity() {
                 ShelfCardFocus.PENDING -> return // the card focuses after layout; the listener completes
                 ShelfCardFocus.UNAVAILABLE -> Unit
             }
+            HomeFocusKey.SettingsGear -> if (btnSettings.requestFocus()) {
+                return completeHomeFocusRestore(key)
+            }
             is HomeFocusKey.HaTile -> if (haControls.restoreFocus(key)) {
                 return completeHomeFocusRestore(currentFocus?.let(::focusKeyFor))
             }
@@ -1128,14 +1159,13 @@ class HomeActivity : AppCompatActivity() {
 
     private fun pillFor(id: String): View = when (id) {
         HomeFocusKey.PILL_NEXT_PHOTO -> btnNextPhoto
-        HomeFocusKey.PILL_SETTINGS -> btnSettings
         else -> btnAllApps
     }
 
     private fun focusKeyFor(view: View): HomeFocusKey? = when (view) {
         btnAllApps -> HomeFocusKey.Pill(HomeFocusKey.PILL_ALL_APPS)
         btnNextPhoto -> HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO)
-        btnSettings -> HomeFocusKey.Pill(HomeFocusKey.PILL_SETTINGS)
+        btnSettings -> HomeFocusKey.SettingsGear
         else -> dockRecyclerView.findContainingItemView(view)?.let { item ->
             val position = dockRecyclerView.getChildAdapterPosition(item)
             dockAdapter.currentList.getOrNull(position)?.let { HomeFocusKey.Dock(it.packageName, position) }
@@ -1165,6 +1195,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun recordHomeFocus(key: HomeFocusKey) {
         rememberedFocus = key
+        if (key != HomeFocusKey.SettingsGear) lastBelowGearFocus = key
         if (key is HomeFocusKey.Dock || key is HomeFocusKey.Pill) lastDockRowFocus = key
     }
 
@@ -1204,6 +1235,7 @@ class HomeActivity : AppCompatActivity() {
     private companion object {
         const val STATE_FOCUS = "home_focus"
         const val STATE_DOCK_ROW_FOCUS = "home_dock_row_focus"
+        const val STATE_BELOW_GEAR_FOCUS = "home_below_gear_focus"
         const val MAX_FOCUS_RETRIES = 5
         const val USER_FOCUS_WINDOW_MS = 1_000L
     }
