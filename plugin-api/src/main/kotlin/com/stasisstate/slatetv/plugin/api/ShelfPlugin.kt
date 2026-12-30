@@ -1,6 +1,6 @@
 package com.stasisstate.slatetv.plugin.api
 
-/** Unified interface implemented by built-in home shelves and zero-code JSON shelf extensions. */
+/** Unified interface implemented by built-in home shelves. */
 interface ShelfPlugin {
     val metadata: ShelfPluginMetadata
     suspend fun fetchShelf(): ShelfData?

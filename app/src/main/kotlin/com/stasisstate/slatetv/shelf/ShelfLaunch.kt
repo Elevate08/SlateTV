@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import com.stasisstate.slatetv.connector.extensions.ExtensionsManagerActivity
 import com.stasisstate.slatetv.connector.immich.ImmichSettingsActivity
 import com.stasisstate.slatetv.connector.livetv.AppChannelsSettingsActivity
 import com.stasisstate.slatetv.connector.livetv.BuiltInLiveTvShelfPlugin
@@ -21,14 +20,13 @@ import kotlinx.coroutines.withContext
 
 /**
  * Only these built-in connector activities may be launched under Slate TV's own package name.
- * JSON extensions can never target arbitrary host activities.
+ * Shelf cards can never target arbitrary host activities.
  */
 internal val ALLOWED_BUILT_IN_ACTIVITIES: Set<String> = setOf(
     ImmichSettingsActivity::class.java.name,
     LiveTvSettingsActivity::class.java.name,
     LiveTvGuideActivity::class.java.name,
     AppChannelsSettingsActivity::class.java.name,
-    ExtensionsManagerActivity::class.java.name,
 )
 
 internal val ALLOWED_PUBLIC_LAUNCH_SCHEMES: Set<String> = setOf("https", "http", "market")
@@ -43,7 +41,7 @@ internal sealed interface ShelfLaunchDecision {
     data object Blocked : ShelfLaunchDecision
 }
 
-/** Pure launch-policy decision helper so unit tests verify every built-in and JSON extension case. */
+/** Pure launch-policy decision helper so unit tests verify every case. */
 internal fun decideShelfCardLaunch(
     hostPackage: String,
     card: ShelfCard,

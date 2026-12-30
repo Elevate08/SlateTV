@@ -79,7 +79,6 @@ dependencies {
     implementation(project(":plugin-api"))
     implementation(project(":connector-immich"))
     implementation(project(":connector-livetv"))
-    implementation(project(":connector-extensions"))
     implementation(project(":connector-homeassistant"))
 
     implementation(libs.androidx.core.ktx)

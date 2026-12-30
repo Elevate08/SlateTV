@@ -18,7 +18,7 @@ object NetworkClientFactory {
     private val HEADER_NAME_PATTERN = Regex("^[A-Za-z0-9!#$%&'*+\\-.^_`|~]{1,64}$")
     private val BLOCKED_HEADERS = setOf("host", "connection", "content-length", "transfer-encoding")
 
-    /** Filters extension-supplied HTTP headers to valid RFC 9110 tokens and non-hop-by-hop names. */
+    /** Filters plugin-supplied HTTP headers to valid RFC 9110 tokens and non-hop-by-hop names. */
     internal fun sanitizeHeaders(entries: Sequence<Pair<String, String>>): Map<String, String> =
         entries
             .filter { (name, value) ->

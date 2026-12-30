@@ -78,10 +78,9 @@ class HaAdbConfigReceiver : BroadcastReceiver() {
             return HaProvisioning.failure(request.serverUrl, 0, e.message ?: e.javaClass.simpleName)
         }
         runtime.updateConfig(runtime.config.value.copy(serverUrl = request.serverUrl, token = request.token))
-        val note = if (runtime.enabled.value) "" else " (Home Assistant plugin is uninstalled in Slate TV; install it to use)"
         return HaProvisioning.Outcome(
             Activity.RESULT_OK,
-            "OK: saved; connected to ${info.locationName}${info.version.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()}$note",
+            "OK: saved; connected to ${info.locationName}${info.version.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()}",
         )
     }
 
