@@ -71,13 +71,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical">
 
-            <!-- Top Bar: Quiet Photo Caption (left) + Clock & Offline Badge (right) -->
+            <!-- Top Bar: Quiet Photo Caption (left) + Offline Badge, Clock & Settings gear (right) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="end|center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
@@ -121,6 +125,19 @@
                     android:shadowRadius="8"
                     android:textColor="@color/slate_text_primary"
                     android:textSize="32sp" />
+
+                <ImageButton
+                    android:id="@+id/btnSettings"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="16dp"
+                    android:background="@drawable/bg_action_pill"
+                    android:contentDescription="@string/settings"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:padding="11dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_settings_gear" />
             </LinearLayout>
 
             <include layout="@layout/home_calendar_panel" />
@@ -187,7 +204,6 @@
                         android:id="@+id/btnNextPhoto"
                         android:layout_width="46dp"
                         android:layout_height="46dp"
-                        android:layout_marginEnd="10dp"
                         android:background="@drawable/bg_action_pill"
                         android:contentDescription="@string/next_photo"
                         android:focusable="true"
@@ -195,18 +211,6 @@
                         android:padding="11dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_next_photo" />
-
-                    <ImageButton
-                        android:id="@+id/btnSettings"
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        android:background="@drawable/bg_action_pill"
-                        android:contentDescription="@string/settings"
-                        android:focusable="true"
-                        android:focusableInTouchMode="true"
-                        android:padding="11dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_settings_gear" />
                 </LinearLayout>
             </LinearLayout>
 

@@ -55,10 +55,11 @@ Slate TV ships as a **single self-contained APK / App Bundle**—no companion AP
 
 | Key | Action |
 | :--- | :--- |
-| **D-Pad Left / Right** | Navigate pinned dock apps, Home Shelf cards, header actions, and action pills (`Apps`, `Next`, `Settings`) |
+| **D-Pad Left / Right** | Navigate pinned dock apps, Home Shelf cards, header actions, and action pills (`Apps`, `Next`) |
 | **OK / Center** | Launch app, open shelf item or guide, or trigger focused action |
 | **Hold OK** or **Menu** | Context menu (**Move / Reorder** continuous D-Pad sliding, Pin/Unpin, Hide, App Info) |
-| **D-Pad Up** (from Dock) | Focuses the Home Shelf if visible → **Up** again moves to shelf header (`Full Guide` / `Next Shelf`) → **Up** again enters distraction-free Gallery Mode |
+| **D-Pad Up** (from Dock) | Focuses the Home Shelf if visible → **Up** again moves to shelf header (`Full Guide` / `Next Shelf`) → **Up** again reaches the Settings gear (top right) → **Up** from the gear enters distraction-free Gallery Mode |
+| **D-Pad Down** (from the gear) | Returns to where you came from |
 | **D-Pad Down** (from Shelf) | Moves from shelf header → shelf cards → bottom app dock |
 | **Any Key** (in Gallery Mode) | Restores dock & HUD immediately |
 | **Media Next** / **Channel Up** | Skips immediately to the next background photo |

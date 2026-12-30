@@ -13,7 +13,8 @@ class HomeFocusKeyTest {
     fun everyKeyRoundTripsThroughItsSavedForm() {
         val keys = listOf(
             HomeFocusKey.Dock("com.netflix", 3),
-            HomeFocusKey.Pill(HomeFocusKey.PILL_SETTINGS),
+            HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO),
+            HomeFocusKey.SettingsGear,
             HomeFocusKey.ShelfCard("live-tv", "card|with:odd/chars", 7),
             HomeFocusKey.ShelfAction("live-tv", HomeFocusKey.SHELF_ACTION_GUIDE),
             HomeFocusKey.HaTile("light.living_room", 1),
@@ -40,6 +41,8 @@ class HomeFocusKeyTest {
         assertFalse(HomeFocusKey.ShelfCard("s1", "c", 0).sameItem(HomeFocusKey.ShelfCard("s2", "c", 0)))
         assertFalse(HomeFocusKey.Pill(HomeFocusKey.PILL_ALL_APPS).sameItem(HomeFocusKey.Dock("com.a", 0)))
         assertFalse(HomeFocusKey.Dock("com.a", 0).sameItem(null))
+        assertTrue(HomeFocusKey.SettingsGear.sameItem(HomeFocusKey.SettingsGear))
+        assertFalse(HomeFocusKey.SettingsGear.sameItem(HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO)))
     }
 
     @Test
@@ -59,8 +62,8 @@ class HomeFocusKeyTest {
     @Test
     fun rememberedPillStaysOnThatPill() {
         assertEquals(
-            DockRowTarget.Pill(HomeFocusKey.PILL_SETTINGS),
-            resolveDockRowTarget(dock, HomeFocusKey.Pill(HomeFocusKey.PILL_SETTINGS)),
+            DockRowTarget.Pill(HomeFocusKey.PILL_NEXT_PHOTO),
+            resolveDockRowTarget(dock, HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO)),
         )
     }
 
@@ -68,6 +71,7 @@ class HomeFocusKeyTest {
     fun nothingRememberedGoesToFirstDockItemNotAllApps() {
         assertEquals(DockRowTarget.Item(0), resolveDockRowTarget(dock, null))
         assertEquals(DockRowTarget.Item(0), resolveDockRowTarget(dock, HomeFocusKey.HaTile("light.x", 0)))
+        assertEquals(DockRowTarget.Item(0), resolveDockRowTarget(dock, HomeFocusKey.SettingsGear))
     }
 
     @Test

@@ -12,6 +12,9 @@ internal sealed interface HomeFocusKey {
     /** One of the action pills to the right of the dock. */
     data class Pill(val id: String) : HomeFocusKey
 
+    /** The Settings gear at the top right. */
+    data object SettingsGear : HomeFocusKey
+
     /** A card in the home shelf row. */
     data class ShelfCard(val shelfId: String, val cardId: String, val index: Int) : HomeFocusKey
 
@@ -25,6 +28,7 @@ internal sealed interface HomeFocusKey {
     fun sameItem(other: HomeFocusKey?): Boolean = when (this) {
         is Dock -> other is Dock && other.packageName == packageName
         is Pill -> other == this
+        SettingsGear -> other == this
         is ShelfCard -> other is ShelfCard && other.shelfId == shelfId && other.cardId == cardId
         is ShelfAction -> other == this
         is HaTile -> other is HaTile && other.entityId == entityId
@@ -35,6 +39,7 @@ internal sealed interface HomeFocusKey {
         when (val key = this@HomeFocusKey) {
             is Dock -> addAll(listOf(DOCK, key.packageName, key.index.toString()))
             is Pill -> addAll(listOf(PILL, key.id))
+            SettingsGear -> add(SETTINGS_GEAR)
             is ShelfCard -> addAll(listOf(SHELF_CARD, key.shelfId, key.cardId, key.index.toString()))
             is ShelfAction -> addAll(listOf(SHELF_ACTION, key.shelfId, key.action))
             is HaTile -> addAll(listOf(HA_TILE, key.entityId, key.index.toString()))
@@ -44,12 +49,12 @@ internal sealed interface HomeFocusKey {
     companion object {
         const val PILL_ALL_APPS = "allApps"
         const val PILL_NEXT_PHOTO = "nextPhoto"
-        const val PILL_SETTINGS = "settings"
         const val SHELF_ACTION_GUIDE = "guide"
         const val SHELF_ACTION_NEXT = "next"
 
         private const val DOCK = "dock"
         private const val PILL = "pill"
+        private const val SETTINGS_GEAR = "settingsGear"
         private const val SHELF_CARD = "shelfCard"
         private const val SHELF_ACTION = "shelfAction"
         private const val HA_TILE = "haTile"
@@ -60,6 +65,7 @@ internal sealed interface HomeFocusKey {
             return when (parts[0]) {
                 DOCK -> if (parts.size == 3) index(2)?.let { Dock(parts[1], it) } else null
                 PILL -> if (parts.size == 2) Pill(parts[1]) else null
+                SETTINGS_GEAR -> if (parts.size == 1) SettingsGear else null
                 SHELF_CARD -> if (parts.size == 4) index(3)?.let { ShelfCard(parts[1], parts[2], it) } else null
                 SHELF_ACTION -> if (parts.size == 3) ShelfAction(parts[1], parts[2]) else null
                 HA_TILE -> if (parts.size == 3) index(2)?.let { HaTile(parts[1], it) } else null
