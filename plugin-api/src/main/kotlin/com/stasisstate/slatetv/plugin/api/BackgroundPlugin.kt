@@ -2,7 +2,7 @@ package com.stasisstate.slatetv.plugin.api
 
 /**
  * Clean, platform-independent metadata describing a background photo provider
- * (built-in connector or zero-code HTTP/JSON extension).
+ * (built-in connector).
  */
 data class PluginMetadata(
     val id: String,
@@ -50,7 +50,7 @@ data class BackgroundMedia(
 
 /**
  * Unified interface implemented by built-in background providers (Ambient Slate, Local Photos,
- * Immich) and zero-code JSON background extensions.
+ * Immich).
  */
 interface BackgroundPlugin {
     val metadata: PluginMetadata

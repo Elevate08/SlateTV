@@ -1,20 +1,15 @@
 package com.stasisstate.slatetv.shelf
 
 import android.content.Context
-import com.stasisstate.slatetv.connector.extensions.ExtensionRegistry
-import com.stasisstate.slatetv.connector.extensions.PluginInstallState
 import com.stasisstate.slatetv.connector.livetv.BuiltInAppChannelsProvider
 import com.stasisstate.slatetv.connector.livetv.BuiltInLiveTvShelfPlugin
 import com.stasisstate.slatetv.plugin.api.ShelfPlugin
 
 /**
- * Registry of built-in Home shelves and installed JSON shelf extensions.
+ * Registry of built-in Home shelves.
  */
 internal class ShelfPluginRegistry(private val discover: () -> List<ShelfPlugin>) {
-    constructor(
-        context: Context,
-        extensionRegistry: ExtensionRegistry = ExtensionRegistry(context.applicationContext),
-    ) : this(discovery(context.applicationContext, extensionRegistry))
+    constructor(context: Context) : this(discovery(context.applicationContext))
 
     private class Snapshot(val plugins: List<ShelfPlugin>, val legacyToCanonical: Map<String, String>)
 
@@ -63,17 +58,11 @@ internal class ShelfPluginRegistry(private val discover: () -> List<ShelfPlugin>
     }
 }
 
-private fun discovery(
-    context: Context,
-    extensionRegistry: ExtensionRegistry,
-): () -> List<ShelfPlugin> {
+private fun discovery(context: Context): () -> List<ShelfPlugin> {
     val builtInLiveTv = BuiltInLiveTvShelfPlugin(context)
     val builtInAppChannels = BuiltInAppChannelsProvider(context)
-    val installState = PluginInstallState.get(context)
     return {
         val appChannels = runCatching { builtInAppChannels.shelfPlugins() }.getOrDefault(emptyList())
-        val jsonExtensions = runCatching { extensionRegistry.shelfPlugins() }.getOrDefault(emptyList())
-        val liveTv = listOfNotNull(builtInLiveTv.takeIf { installState.isBuiltInInstalled(BuiltInLiveTvShelfPlugin.PLUGIN_ID) })
-        liveTv + appChannels + jsonExtensions
+        listOf(builtInLiveTv) + appChannels
     }
 }

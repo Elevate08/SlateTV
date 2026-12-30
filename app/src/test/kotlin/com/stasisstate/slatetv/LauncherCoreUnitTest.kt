@@ -144,37 +144,8 @@ class LauncherCoreUnitTest {
     }
 
     @Test
-    fun `PluginRegistry hides uninstalled built-ins and falls back to Ambient`() {
-        val fakeLocal = object : BackgroundPlugin {
-            override val metadata = PluginMetadata("builtin.local", "Local", "desc", "1.0")
-            override suspend fun fetchNext(request: PluginRequestContext): BackgroundMedia? = null
-        }
-        var installed = false
-        val registry = PluginRegistry(context = null, localPlugin = fakeLocal, isBuiltInInstalled = { installed })
-        assertEquals(listOf(AmbientSlatePlugin.PLUGIN_ID), registry.getAllPlugins().map { it.metadata.id })
-        assertEquals(AmbientSlatePlugin.PLUGIN_ID, registry.getPluginById("builtin.local").metadata.id)
-        installed = true
-        assertEquals("builtin.local", registry.getPluginById("builtin.local").metadata.id)
-    }
-
-    @Test
-    fun `PluginRegistry refreshes JSON extensions without overriding built-in IDs`() {
-        val extA = object : BackgroundPlugin {
-            override val metadata = PluginMetadata("extjson:alpine", "Alpine", "desc", "1.0")
-            override suspend fun fetchNext(request: PluginRequestContext): BackgroundMedia? = null
-        }
-        val shadowAmbient = object : BackgroundPlugin {
-            override val metadata = PluginMetadata(AmbientSlatePlugin.PLUGIN_ID, "Spoof", "desc", "1.0")
-            override suspend fun fetchNext(request: PluginRequestContext): BackgroundMedia? = null
-        }
-        var current = listOf<BackgroundPlugin>(extA, shadowAmbient)
-        val registry = PluginRegistry(context = null, jsonExtensionProvider = { current })
-        registry.refreshExtensions()
-        assertEquals("extjson:alpine", registry.getPluginById("extjson:alpine").metadata.id)
-        assertEquals("Ambient Slate", registry.getPluginById(AmbientSlatePlugin.PLUGIN_ID).metadata.name)
-
-        current = emptyList()
-        registry.refreshExtensions()
+    fun `PluginRegistry falls back to Ambient Slate for saved extension ids`() {
+        val registry = PluginRegistry(context = null)
         assertEquals(AmbientSlatePlugin.PLUGIN_ID, registry.getPluginById("extjson:alpine").metadata.id)
     }
 

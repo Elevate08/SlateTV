@@ -1,6 +1,6 @@
 # Android TV Setup Guide
 
-Slate TV (`com.stasisstate.slatetv`) is a single APK. Every connector and extension is built in, so you don't need any companion apps.
+Slate TV (`com.stasisstate.slatetv`) is a single APK. Every connector is built in, so you don't need any companion apps.
 
 ---
 
@@ -63,11 +63,10 @@ Everything is in **Slate TV Settings**:
 
 | Feature | Where | Notes |
 | --- | --- | --- |
-| **Background** | **BACKGROUND SOURCE** | Ambient Slate, Local Photos, Immich Photos, or a JSON photo feed. |
+| **Background** | **BACKGROUND SOURCE** | Ambient Slate, Local Photos, Slate Collection, or Immich Photos. |
 | **Live TV & Guide** | **HOME SHELVES → Configure Live TV & Guide** | Uses the TV's System Live Channels guide and needs `READ_TV_LISTINGS`. Jellyfin rows appear through App Channels when the Jellyfin app is installed. The shelf hides when it has nothing to show. |
 | **Google Calendar** | **DISPLAY & GALLERY → Show Google Calendar Events** | Off by default. Shows up to 3 events from the next 7 days, from the one Google account synced on the TV. It stays hidden if the TV has more than one account. Events are visible to anyone who can see the screen. |
 | **Home Assistant** | **SMART HOME → Home Assistant** | See [section 4](#4-home-assistant). |
-| **Plugins** | **PLUGINS → Manage Plugins** | Install, remove or reinstall catalog plugins, or add a JSON manifest by phone QR code or URL. |
 
 ### Immich Photos
 

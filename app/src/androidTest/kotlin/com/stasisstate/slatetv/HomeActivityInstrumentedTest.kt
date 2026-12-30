@@ -80,7 +80,6 @@ class HomeActivityInstrumentedTest {
     @Test
     fun pluginRegistryRegistersBuiltInProviders() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SlateApplication
-        app.pluginRegistry.refreshExtensions()
         val ids = app.pluginRegistry.getAllPlugins().map { it.metadata.id }.toSet()
 
         assertTrue(AmbientSlatePlugin.PLUGIN_ID in ids)

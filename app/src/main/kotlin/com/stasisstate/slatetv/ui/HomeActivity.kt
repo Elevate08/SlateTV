@@ -42,7 +42,6 @@ import com.stasisstate.slatetv.apps.AppInfo
 import com.stasisstate.slatetv.billing.TipJar
 import com.stasisstate.slatetv.calendar.CalendarAgenda
 import com.stasisstate.slatetv.calendar.GoogleCalendarSource
-import com.stasisstate.slatetv.connector.homeassistant.HaConfig
 import com.stasisstate.slatetv.connector.homeassistant.HaStatus
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantRuntime
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantSettingsActivity
@@ -92,7 +91,7 @@ class HomeActivity : AppCompatActivity() {
     private var calendarRefreshJob: Job? = null
     private var calendarInForeground = false
 
-    private val shelfRegistry by lazy { ShelfPluginRegistry(this, app.extensionRegistry) }
+    private val shelfRegistry by lazy { ShelfPluginRegistry(this) }
     private val shelfManager by lazy {
         ShelfManager(lifecycleScope, shelfRegistry) { migratedDisabledShelfIds() }
     }
@@ -272,7 +271,6 @@ class HomeActivity : AppCompatActivity() {
         if (!shelfRefreshStarted || settingsController.isVisible) {
             lifecycleScope.launch {
                 withContext(Dispatchers.IO) {
-                    app.pluginRegistry.refreshExtensions()
                     shelfRegistry.refresh()
                 }
                 if (!shelfRefreshStarted) shelfManager.refresh()
@@ -524,7 +522,6 @@ class HomeActivity : AppCompatActivity() {
             preferences = app.launcherPreferences,
             pluginRegistry = app.pluginRegistry,
             shelfRegistry = shelfRegistry,
-            extensionRegistry = app.extensionRegistry,
             appRepository = app.appRepository,
             dockPreferences = app.dockPreferences,
             diskCache = app.diskCache,
@@ -570,10 +567,7 @@ class HomeActivity : AppCompatActivity() {
             },
         )
         lifecycleScope.launch {
-            combine(HomeAssistantRuntime.config, HomeAssistantRuntime.entities, HomeAssistantRuntime.enabled) { config, entities, enabled ->
-                // An uninstalled integration renders like an unconfigured one: no tiles.
-                if (enabled) config to entities else HaConfig() to emptyMap()
-            }
+            combine(HomeAssistantRuntime.config, HomeAssistantRuntime.entities) { config, entities -> config to entities }
                 .collect { (config, entities) ->
                     val hadFocus = haControls.hasFocus()
                     haControls.render(config, entities)

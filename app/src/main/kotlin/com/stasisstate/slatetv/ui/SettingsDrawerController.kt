@@ -15,10 +15,6 @@ import androidx.core.content.ContextCompat
 import com.stasisstate.slatetv.R
 import com.stasisstate.slatetv.apps.AppRepository
 import com.stasisstate.slatetv.billing.TipJarState
-import com.stasisstate.slatetv.connector.extensions.ExtensionRegistry
-import com.stasisstate.slatetv.connector.extensions.ExtensionsManagerActivity
-import com.stasisstate.slatetv.connector.extensions.PluginInstallState
-import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantRuntime
 import com.stasisstate.slatetv.connector.livetv.AppChannelsSettingsActivity
 import com.stasisstate.slatetv.connector.livetv.BuiltInAppChannelsProvider
 import com.stasisstate.slatetv.settings.DefaultLauncherHelper
@@ -47,7 +43,6 @@ internal class SettingsDrawerController(
     private val diskCache: WallpaperDiskCache,
     private val onSettingsChanged: (newSettings: LauncherSettings, pluginChanged: Boolean, appsChanged: Boolean) -> Unit,
     private val shelfRegistry: ShelfPluginRegistry,
-    private val extensionRegistry: ExtensionRegistry,
     private val onClearCache: () -> Unit,
     private val onTipSelected: (productId: String) -> Unit,
     private val onManageDefaultHome: () -> Unit,
@@ -83,7 +78,6 @@ internal class SettingsDrawerController(
         refreshJob?.cancel()
         refreshJob = scope.launch {
             withContext(Dispatchers.IO) {
-                pluginRegistry.refreshExtensions()
                 shelfRegistry.refresh()
             }
             if (isVisible) {
@@ -177,29 +171,13 @@ internal class SettingsDrawerController(
             launchPluginActivity(context, context.packageName, AppChannelsSettingsActivity::class.java.name)
         }
 
-        addSectionHeader("PLUGINS")
-        val extensionCount = runCatching { extensionRegistry.installedExtensions().size }.getOrDefault(0)
+        addSectionHeader(context.getString(R.string.ha_settings_section))
         addRow(
-            "Manage Plugins",
-            if (extensionCount > 0) {
-                "Browse the plugin catalog · $extensionCount extensions installed"
-            } else {
-                "Browse, install and uninstall plugins, or add one by URL"
-            },
-            "manage-json-extensions",
-        ) {
-            launchPluginActivity(context, context.packageName, ExtensionsManagerActivity::class.java.name)
-        }
-
-        if (PluginInstallState.get(context).isBuiltInInstalled(HomeAssistantRuntime.PLUGIN_ID)) {
-            addSectionHeader(context.getString(R.string.ha_settings_section))
-            addRow(
-                context.getString(R.string.ha_settings_title),
-                homeAssistantStatus(),
-                "home-assistant",
-                onClick = onHomeAssistantClicked,
-            )
-        }
+            context.getString(R.string.ha_settings_title),
+            homeAssistantStatus(),
+            "home-assistant",
+            onClick = onHomeAssistantClicked,
+        )
 
         addSectionHeader("DISPLAY & GALLERY")
 

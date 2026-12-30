@@ -1,6 +1,5 @@
 package com.stasisstate.slatetv
 
-import com.stasisstate.slatetv.connector.extensions.ExtensionsManagerActivity
 import com.stasisstate.slatetv.connector.immich.BuiltInImmichPlugin
 import com.stasisstate.slatetv.connector.immich.ImmichSettingsActivity
 import com.stasisstate.slatetv.connector.livetv.BuiltInLiveTvShelfPlugin
@@ -42,7 +41,6 @@ class BuiltInConnectorsIntegrationTest {
         assertTrue(isAllowedConnectorActivityLaunch(host, host, ImmichSettingsActivity::class.java.name))
         assertTrue(isAllowedConnectorActivityLaunch(host, host, LiveTvSettingsActivity::class.java.name))
         assertTrue(isAllowedConnectorActivityLaunch(host, host, LiveTvGuideActivity::class.java.name))
-        assertTrue(isAllowedConnectorActivityLaunch(host, host, ExtensionsManagerActivity::class.java.name))
         assertFalse(isAllowedConnectorActivityLaunch(host, host, "$host.ui.HomeActivity"))
         assertFalse(isAllowedConnectorActivityLaunch(host, host, ".ui.HomeActivity"))
         assertFalse(isAllowedConnectorActivityLaunch(host, "com.other.apk", ImmichSettingsActivity::class.java.name))
@@ -108,23 +106,19 @@ class BuiltInConnectorsIntegrationTest {
     }
 
     @Test
-    fun pluginRegistryMigratesLegacyImmichIdsAndLoadsJsonExtensions() {
+    fun pluginRegistryMigratesLegacyImmichIds() {
         val immich = fakeBg(BuiltInImmichPlugin.PLUGIN_ID)
-        val jsonExt = fakeBg("extjson:alpine")
         val registry = PluginRegistry(
             context = null,
             extraBuiltInPlugins = listOf(immich),
-            jsonExtensionProvider = { listOf(jsonExt) },
             legacyBuiltInAliases = mapOf(BuiltInImmichPlugin.LEGACY_EXTERNAL_ID to BuiltInImmichPlugin.PLUGIN_ID),
         )
-        registry.refreshExtensions()
 
         assertEquals(immich.metadata.id, registry.getPluginById(BuiltInImmichPlugin.LEGACY_EXTERNAL_ID).metadata.id)
         assertEquals(
             immich.metadata.id,
             registry.getPluginById("ext:com.stasisstate.slatetv.plugin.immich/.ImmichBackgroundPluginService").metadata.id,
         )
-        assertEquals(jsonExt.metadata.id, registry.getPluginById("extjson:alpine").metadata.id)
     }
 
     @Test
@@ -136,5 +130,15 @@ class BuiltInConnectorsIntegrationTest {
             setOf("shelf:com.stasisstate.slatetv.plugin.jellyfin/.JellyfinShelfPluginService"),
         )
         assertEquals(setOf(BuiltInLiveTvShelfPlugin.PLUGIN_ID), migrated)
+    }
+
+    @Test
+    fun staleExtensionShelfIdsAreKeptAndDisableNothing() {
+        val registry = ShelfPluginRegistry { listOf(fakeShelf(BuiltInLiveTvShelfPlugin.PLUGIN_ID)) }
+        registry.refresh()
+
+        val stale = setOf("extjson:alpine")
+        assertEquals(stale, registry.migrateDisabledIds(stale))
+        assertFalse(registry.isDisabled(BuiltInLiveTvShelfPlugin.PLUGIN_ID, stale))
     }
 }
