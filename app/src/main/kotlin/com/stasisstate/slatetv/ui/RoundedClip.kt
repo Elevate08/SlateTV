@@ -20,14 +20,20 @@ fun View.clipToRoundedRect(radiusDp: Float) {
     clipToOutline = true
 }
 
-/** Tile background corner radius (bg_dock_tile / bg_dock_card). */
+/** App tile corner radius (fg_app_tile). */
 const val TILE_CORNER_RADIUS_DP = 14f
 
-/** Tile padding between the background ring and the content. */
-const val TILE_CONTENT_INSET_DP = 4f
-
-/** Inner content radius concentric with the tile's rounded background. */
-const val TILE_CONTENT_RADIUS_DP = TILE_CORNER_RADIUS_DP - TILE_CONTENT_INSET_DP
-
-/** Corner radius for square app icons shown inside a tile (about 22% of a ~40dp icon). */
+/** Corner radius for app icons shown beside a title inside a rectangle tile. */
 const val TILE_ICON_RADIUS_DP = 9f
+
+/** Side of a square app tile. */
+const val SQUARE_TILE_DP = 72
+
+/** Resizes an app tile to the small square shape. */
+fun View.sizeAsSquareTile() {
+    val side = (SQUARE_TILE_DP * resources.displayMetrics.density).toInt()
+    layoutParams = layoutParams.apply {
+        width = side
+        height = side
+    }
+}

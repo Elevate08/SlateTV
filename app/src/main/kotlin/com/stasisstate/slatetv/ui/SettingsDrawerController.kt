@@ -22,6 +22,7 @@ import com.stasisstate.slatetv.settings.LauncherPreferences
 import com.stasisstate.slatetv.settings.LauncherSettings
 import com.stasisstate.slatetv.wallpaper.WallpaperDiskCache
 import com.stasisstate.slatetv.wallpaper.plugins.PluginRegistry
+import com.stasisstate.slatetv.wallpaper.plugins.SlateCollectionPlugin
 import com.stasisstate.slatetv.shelf.ShelfPluginRegistry
 import com.stasisstate.slatetv.shelf.launchPluginActivity
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,7 @@ internal class SettingsDrawerController(
     private val homeAssistantStatus: () -> String,
     private val onHomeAssistantClicked: () -> Unit,
     private val onClosed: () -> Unit,
+    private val onChooseWallpaper: () -> Unit,
 ) {
     private var tipJarState: TipJarState = TipJarState()
     private var lastStatus: String = "Ready"
@@ -127,6 +129,17 @@ internal class SettingsDrawerController(
             }
         }
 
+        val wallpaperName = SlateCollectionPlugin.WALLPAPERS.firstOrNull { it.id == settings.wallpaperId }?.name
+        addRow(
+            "Wallpaper",
+            when {
+                activePlugin.metadata.id != SlateCollectionPlugin.PLUGIN_ID -> "Pick a built-in image, or cycle them all"
+                else -> wallpaperName ?: "Cycle all"
+            },
+            "wallpaper",
+            onClick = onChooseWallpaper,
+        )
+
         val configurableBackgrounds = plugins.filter { it.metadata.settingsActivityClassName != null }
         for (plugin in configurableBackgrounds) {
             val metadata = plugin.metadata
@@ -182,7 +195,9 @@ internal class SettingsDrawerController(
 
         addSectionHeader("DISPLAY & GALLERY")
 
-        addRow("Photo Rotation Interval", settings.rotationIntervalLabel) {
+        val rotationLabel =
+            if (settings.isWallpaperFixed) "Off while one wallpaper is selected" else settings.rotationIntervalLabel
+        addRow("Photo Rotation Interval", rotationLabel, "rotation") {
             val opts = LauncherPreferences.ROTATION_OPTIONS
             val next = opts[(opts.indexOf(settings.rotationIntervalSeconds) + 1) % opts.size]
             val updated = preferences.update { it.copy(rotationIntervalSeconds = next) }
@@ -241,6 +256,12 @@ internal class SettingsDrawerController(
         }
 
         addSectionHeader("APPS & SYSTEM")
+
+        addRow("App Icons", if (settings.squareIcons) "Small squares" else "Rectangles", "app-icons") {
+            val updated = preferences.update { it.copy(squareIcons = !it.squareIcons) }
+            onSettingsChanged(updated, false, false)
+            rebuild(lastSyncStatus)
+        }
 
         addRow(
             "Default Home Launcher",

@@ -20,6 +20,7 @@ class AllAppsOverlayController(
 ) {
     private val adapter = GridAdapter()
     private var pinnedPackages: Set<String> = emptySet()
+    private var squareIcons = false
 
     init {
         recyclerView.layoutManager = GridLayoutManager(overlayView.context, COLUMNS)
@@ -32,6 +33,12 @@ class AllAppsOverlayController(
     fun updateApps(allApps: List<AppInfo>, pinned: Set<String>) {
         pinnedPackages = pinned
         adapter.submit(allApps)
+    }
+
+    fun setSquareIcons(square: Boolean) {
+        if (squareIcons == square) return
+        squareIcons = square
+        adapter.notifyDataSetChanged()
     }
 
     fun open() {
@@ -63,11 +70,14 @@ class AllAppsOverlayController(
             notifyDataSetChanged()
         }
 
+        override fun getItemViewType(position: Int): Int = if (squareIcons) 1 else 0
+
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): GridViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_grid_app, parent, false)
-            // Banner corners follow the tile's rounded background instead of poking past it.
-            view.findViewById<View>(R.id.gridAppBanner).clipToRoundedRect(TILE_CONTENT_RADIUS_DP)
+            val tile = view.findViewById<View>(R.id.gridCardTile)
+            if (viewType == 1) tile.sizeAsSquareTile()
+            tile.clipToRoundedRect(TILE_CORNER_RADIUS_DP)
             view.findViewById<View>(R.id.gridAppIcon).clipToRoundedRect(TILE_ICON_RADIUS_DP)
             return GridViewHolder(view)
         }
@@ -89,8 +99,13 @@ class AllAppsOverlayController(
             label.text = app.label
             pinnedBadge.visibility = if (app.packageName in pinnedPackages) View.VISIBLE else View.GONE
 
-            if (app.banner != null) {
-                banner.setImageDrawable(app.banner)
+            val square = itemViewType == 1
+            val art = if (square) app.squareIcon else app.banner
+            // A tile with no artwork keeps a backing so it still reads as a tile.
+            itemView.findViewById<View>(R.id.gridCardTile)
+                .setBackgroundResource(if (art == null) R.color.tile_fallback else 0)
+            if (art != null) {
+                banner.setImageDrawable(art)
                 banner.visibility = View.VISIBLE
                 icon.visibility = View.GONE
             } else {

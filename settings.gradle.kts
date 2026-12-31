@@ -22,7 +22,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "SlateTV"
 include(":plugin-api")
-include(":connector-immich")
 include(":connector-livetv")
 include(":connector-homeassistant")
 include(":app")

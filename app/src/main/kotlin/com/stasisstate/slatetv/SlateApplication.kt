@@ -8,9 +8,9 @@ import com.stasisstate.slatetv.apps.SharedPrefsDockStorage
 import com.stasisstate.slatetv.category.CategoryResolver
 import com.stasisstate.slatetv.category.PlayStoreCategoryClient
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantRuntime
-import com.stasisstate.slatetv.connector.immich.BuiltInImmichPlugin
 import com.stasisstate.slatetv.settings.LauncherPreferences
 import com.stasisstate.slatetv.wallpaper.BitmapLoader
+import com.stasisstate.slatetv.wallpaper.purgeRemovedPhotoServer
 import com.stasisstate.slatetv.wallpaper.WallpaperDiskCache
 import com.stasisstate.slatetv.wallpaper.WallpaperManager
 import com.stasisstate.slatetv.wallpaper.plugins.AmbientSlatePlugin
@@ -68,16 +68,14 @@ class SlateApplication : Application() {
         // One-time cleanup of the removed Jellyfin server Live TV source (credentials, key alias, cached logos).
         appScope.launch(Dispatchers.IO) {
             runCatching { com.stasisstate.slatetv.connector.livetv.LiveTvConfigStore(this@SlateApplication).migrateLegacyState() }
+            runCatching { purgeRemovedPhotoServer(this@SlateApplication) }
         }
 
         pluginRegistry = PluginRegistry(
             context = this,
             ambientPlugin = AmbientSlatePlugin(),
             localPlugin = LocalFolderPlugin(this),
-            extraBuiltInPlugins = listOf(SlateCollectionPlugin(), BuiltInImmichPlugin(this)),
-            legacyBuiltInAliases = mapOf(
-                BuiltInImmichPlugin.LEGACY_EXTERNAL_ID to BuiltInImmichPlugin.PLUGIN_ID,
-            ),
+            extraBuiltInPlugins = listOf(SlateCollectionPlugin { launcherPreferences.load().wallpaperId }),
         )
 
         diskCache = WallpaperDiskCache(File(cacheDir, "wallpapers"))

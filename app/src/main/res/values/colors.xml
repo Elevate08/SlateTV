@@ -12,4 +12,5 @@
     <color name="slate_accent_amber">#FBBF24</color>
     <color name="slate_accent_red">#F87171</color>
     <color name="slate_divider">#26FFFFFF</color>
+    <color name="tile_fallback">#A6111722</color>
 </resources>

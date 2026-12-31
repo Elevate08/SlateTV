@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import com.stasisstate.slatetv.connector.immich.ImmichSettingsActivity
 import com.stasisstate.slatetv.connector.livetv.AppChannelsSettingsActivity
 import com.stasisstate.slatetv.connector.livetv.BuiltInLiveTvShelfPlugin
 import com.stasisstate.slatetv.connector.livetv.BuiltInLiveTvShelfPlugin.Companion.EXTRA_APP_CHANNEL_PACKAGE
@@ -23,7 +22,6 @@ import kotlinx.coroutines.withContext
  * Shelf cards can never target arbitrary host activities.
  */
 internal val ALLOWED_BUILT_IN_ACTIVITIES: Set<String> = setOf(
-    ImmichSettingsActivity::class.java.name,
     LiveTvSettingsActivity::class.java.name,
     LiveTvGuideActivity::class.java.name,
     AppChannelsSettingsActivity::class.java.name,

@@ -67,17 +67,11 @@ Everything is in **Slate TV Settings**:
 
 | Feature | Where | Notes |
 | --- | --- | --- |
-| **Background** | **BACKGROUND SOURCE** | Ambient Slate, Local Photos, Slate Collection, or Immich Photos. |
-| **Live TV & Guide** | **HOME SHELVES → Configure Live TV & Guide** | Uses the TV's System Live Channels guide and needs `READ_TV_LISTINGS`. Jellyfin rows appear through App Channels when the Jellyfin app is installed. The shelf hides when it has nothing to show. |
+| **App icons** | **APPS & SYSTEM → App Icons** | Banner rectangles (default) or small squares. |
+| **Background** | **BACKGROUND SOURCE** | Ambient Slate, Local Photos, or Slate Collection. **Wallpaper** keeps one built-in image on screen, or cycles them all. |
+| **Live TV & Guide** | **HOME SHELVES → Configure Live TV & Guide** | Uses the TV's System Live Channels guide and needs `READ_TV_LISTINGS`. Home-screen rows from installed apps appear through App Channels. The shelf hides when it has nothing to show. |
 | **Google Calendar** | **DISPLAY & GALLERY → Show Google Calendar Events** | Off by default. Shows up to 3 events from the next 7 days, from the one Google account synced on the TV. It stays hidden if the TV has more than one account. Events are visible to anyone who can see the screen. |
 | **Home Assistant** | **SMART HOME → Home Assistant** | See [section 4](#4-home-assistant). |
-
-### Immich Photos
-
-Open **BACKGROUND SOURCE → Configure Immich Photos**. Slate TV can find servers on your network and pins each server's TLS certificate the first time it connects.
-
-- **Email & password:** enter the server address, such as `192.168.1.20`. Slate TV finds the scheme and port (default `2283`) and creates a read-only "Slate TV" API key. It doesn't store your password.
-- **Phone QR pairing** (Immich v1.137+, one album): the TV shows a QR code and a code like `slate-k7m4q9xa`. In Immich on your phone, open an album, select **Share → Create link**, set **Custom URL** to that code, and create the link. The TV picks it up within seconds. Only the TV makes connections, so this works behind strict firewalls.
 
 ---
 

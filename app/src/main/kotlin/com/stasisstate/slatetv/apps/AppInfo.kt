@@ -13,4 +13,6 @@ data class AppInfo(
     val isLeanback: Boolean,
     /** What the app's manifest declares, the last resort for its home row. */
     val systemCategory: AppCategory? = null,
+    /** [icon] filling a square, for the small square tiles. */
+    val squareIcon: Drawable? = icon,
 )

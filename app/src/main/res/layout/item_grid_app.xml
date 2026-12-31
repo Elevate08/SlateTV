@@ -12,11 +12,10 @@
 
     <FrameLayout
         android:id="@+id/gridCardTile"
-        android:layout_width="match_parent"
-        android:layout_height="84dp"
-        android:background="@drawable/bg_dock_card"
+        android:layout_width="144dp"
+        android:layout_height="81dp"
         android:duplicateParentState="true"
-        android:padding="4dp">
+        android:foreground="@drawable/fg_app_tile">
 
         <ImageView
             android:id="@+id/gridAppBanner"

@@ -154,6 +154,8 @@ internal class HomeRowsController(
         container.post { focusTile(row, index) }
     }
 
+    fun setSquareIcons(square: Boolean) = rows.forEach { it.adapter.squareIcons = square }
+
     fun setReorderingPackage(packageName: String?) = rows.forEach { it.adapter.setReorderingPackage(packageName) }
 
     private fun positionOf(flatIndex: Int): Pair<Int, Int>? {

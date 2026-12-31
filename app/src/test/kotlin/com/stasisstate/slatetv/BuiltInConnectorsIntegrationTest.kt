@@ -1,7 +1,5 @@
 package com.stasisstate.slatetv
 
-import com.stasisstate.slatetv.connector.immich.BuiltInImmichPlugin
-import com.stasisstate.slatetv.connector.immich.ImmichSettingsActivity
 import com.stasisstate.slatetv.connector.livetv.BuiltInLiveTvShelfPlugin
 import com.stasisstate.slatetv.connector.livetv.LiveTvGuideActivity
 import com.stasisstate.slatetv.connector.livetv.LiveTvSettingsActivity
@@ -13,6 +11,7 @@ import com.stasisstate.slatetv.plugin.api.ShelfCard
 import com.stasisstate.slatetv.plugin.api.ShelfData
 import com.stasisstate.slatetv.plugin.api.ShelfPlugin
 import com.stasisstate.slatetv.plugin.api.ShelfPluginMetadata
+import com.stasisstate.slatetv.settings.LauncherPreferences
 import com.stasisstate.slatetv.shelf.ShelfLaunchDecision
 import com.stasisstate.slatetv.shelf.ShelfPluginRegistry
 import com.stasisstate.slatetv.shelf.decideShelfCardLaunch
@@ -38,12 +37,12 @@ class BuiltInConnectorsIntegrationTest {
 
     @Test
     fun builtInActivityLaunchAllowsOnlyAllowlistedConnectorActivities() {
-        assertTrue(isAllowedConnectorActivityLaunch(host, host, ImmichSettingsActivity::class.java.name))
+        assertTrue(isAllowedConnectorActivityLaunch(host, host, LiveTvSettingsActivity::class.java.name))
         assertTrue(isAllowedConnectorActivityLaunch(host, host, LiveTvSettingsActivity::class.java.name))
         assertTrue(isAllowedConnectorActivityLaunch(host, host, LiveTvGuideActivity::class.java.name))
         assertFalse(isAllowedConnectorActivityLaunch(host, host, "$host.ui.HomeActivity"))
         assertFalse(isAllowedConnectorActivityLaunch(host, host, ".ui.HomeActivity"))
-        assertFalse(isAllowedConnectorActivityLaunch(host, "com.other.apk", ImmichSettingsActivity::class.java.name))
+        assertFalse(isAllowedConnectorActivityLaunch(host, "com.other.apk", LiveTvSettingsActivity::class.java.name))
     }
 
     @Test
@@ -106,19 +105,12 @@ class BuiltInConnectorsIntegrationTest {
     }
 
     @Test
-    fun pluginRegistryMigratesLegacyImmichIds() {
-        val immich = fakeBg(BuiltInImmichPlugin.PLUGIN_ID)
-        val registry = PluginRegistry(
-            context = null,
-            extraBuiltInPlugins = listOf(immich),
-            legacyBuiltInAliases = mapOf(BuiltInImmichPlugin.LEGACY_EXTERNAL_ID to BuiltInImmichPlugin.PLUGIN_ID),
-        )
-
-        assertEquals(immich.metadata.id, registry.getPluginById(BuiltInImmichPlugin.LEGACY_EXTERNAL_ID).metadata.id)
-        assertEquals(
-            immich.metadata.id,
-            registry.getPluginById("ext:com.stasisstate.slatetv.plugin.immich/.ImmichBackgroundPluginService").metadata.id,
-        )
+    fun savedRemovedPhotoServerSourceIsRecognized() {
+        assertTrue(LauncherPreferences.isRemovedPluginId("immich"))
+        assertTrue(LauncherPreferences.isRemovedPluginId("com.stasisstate.slatetv.plugin.immich"))
+        assertTrue(LauncherPreferences.isRemovedPluginId("ext:com.stasisstate.slatetv.plugin.immich/.ImmichBackgroundPluginService"))
+        assertFalse(LauncherPreferences.isRemovedPluginId("builtin.collection"))
+        assertEquals("unknown", PluginRegistry(ambientPlugin = fakeBg("unknown")).getPluginById("immich").metadata.id)
     }
 
     @Test

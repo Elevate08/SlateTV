@@ -7,7 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.hardware.display.DisplayManager
 import android.net.ConnectivityManager
 import android.net.LinkProperties
@@ -19,6 +22,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -50,6 +54,7 @@ import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantSettingsActi
 import com.stasisstate.slatetv.settings.DefaultLauncherHelper
 import com.stasisstate.slatetv.settings.HomeSetupGuide
 import com.stasisstate.slatetv.settings.LauncherSettings
+import com.stasisstate.slatetv.wallpaper.plugins.SlateCollectionPlugin
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.stasisstate.slatetv.shelf.ShelfManager
@@ -417,7 +422,7 @@ class HomeActivity : AppCompatActivity() {
                 KeyEvent.KEYCODE_MEDIA_NEXT,
                 KeyEvent.KEYCODE_CHANNEL_UP,
                 -> {
-                    app.wallpaperManager.requestNext(forceFresh = true)
+                    showNextPhoto()
                     return true
                 }
 
@@ -560,6 +565,7 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun newDockAdapter() = AppDockAdapter(
+        squareIcons = currentSettings.squareIcons,
         onAppClick = { info ->
             if (reorderingPackageName != null) exitDockReorderMode() else launchApp(info)
         },
@@ -642,7 +648,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun setupActionPills() {
         configurePill(btnNextPhoto, "Next Photo") {
-            app.wallpaperManager.requestNext(forceFresh = true)
+            showNextPhoto()
         }
         configurePill(btnSettings, "Settings") {
             shelfController.clearPendingFocus()
@@ -651,6 +657,45 @@ class HomeActivity : AppCompatActivity() {
             settingsController.open(app.wallpaperManager.state.value.lastSyncStatus)
         }
     }
+
+    private fun showNextPhoto() {
+        if (currentSettings.isWallpaperFixed) {
+            Toast.makeText(this, "Wallpaper is fixed. Change it in Settings.", Toast.LENGTH_SHORT).show()
+        } else {
+            app.wallpaperManager.requestNext(forceFresh = true)
+        }
+    }
+
+    private fun showWallpaperMenu() {
+        val settings = app.launcherPreferences.load()
+        val current = settings.wallpaperId.takeIf { settings.isWallpaperFixed }
+        val showingCollection = settings.activePluginId == SlateCollectionPlugin.PLUGIN_ID
+        fun choose(id: String) {
+            val updated = app.launcherPreferences.update {
+                it.copy(activePluginId = SlateCollectionPlugin.PLUGIN_ID, wallpaperId = id)
+            }
+            currentSettings = updated
+            app.wallpaperManager.applySettings(updated, pluginChanged = true)
+            refreshSettingsIfOpen()
+        }
+        val wallpapers = SlateCollectionPlugin.WALLPAPERS
+        val entries = listOf<SlateCollectionPlugin.Wallpaper?>(null) + wallpapers
+        showOptionsDialog(
+            title = "Wallpaper",
+            options = entries.map { wallpaper ->
+                val selected = showingCollection && current == wallpaper?.id
+                ((if (selected) "✓  " else "") + (wallpaper?.name ?: "Cycle all")) to { choose(wallpaper?.id.orEmpty()) }
+            },
+            focusIndex = entries.indexOfFirst { it?.id == current }.coerceAtLeast(0),
+            icons = entries.map { it?.let(::wallpaperThumbnail) },
+        )
+    }
+
+    private fun wallpaperThumbnail(wallpaper: SlateCollectionPlugin.Wallpaper): Drawable? = runCatching {
+        val options = BitmapFactory.Options().apply { inSampleSize = 16 }
+        val bitmap = assets.open(wallpaper.assetPath).use { BitmapFactory.decodeStream(it, null, options) }
+        bitmap?.let { BitmapDrawable(resources, it).apply { setBounds(0, 0, dp(80), dp(45)) } }
+    }.getOrNull()
 
     private fun configurePill(button: ImageButton, label: String, onClick: () -> Unit) {
         button.setColorFilter(Color.WHITE)
@@ -719,6 +764,7 @@ class HomeActivity : AppCompatActivity() {
             onClosed = {
                 showHudAndRestoreFocus()
             },
+            onChooseWallpaper = ::showWallpaperMenu,
         )
     }
 
@@ -914,6 +960,8 @@ class HomeActivity : AppCompatActivity() {
 
     private fun applyUiPreferences(settings: LauncherSettings) {
         backdropRenderer.setDimPercent(settings.backdropDimPercent)
+        homeRows.setSquareIcons(settings.squareIcons)
+        allAppsController.setSquareIcons(settings.squareIcons)
         homeClock.visibility = if (settings.showClock) View.VISIBLE else View.GONE
         val currentSubtitle = app.wallpaperManager.state.value.backdrop?.subtitle
         photoCaptionText.visibility =
@@ -1033,7 +1081,12 @@ class HomeActivity : AppCompatActivity() {
         )
     }
 
-    private fun showOptionsDialog(title: String, options: List<Pair<String, () -> Unit>>, focusIndex: Int = 0) {
+    private fun showOptionsDialog(
+        title: String,
+        options: List<Pair<String, () -> Unit>>,
+        focusIndex: Int = 0,
+        icons: List<Drawable?> = emptyList(),
+    ) {
         val dlg = Dialog(this, R.style.Theme_SlateTV_Dialog)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1047,9 +1100,14 @@ class HomeActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(12))
         })
 
-        val rows = options.map { (label, action) ->
+        val rows = options.mapIndexed { index, (label, action) ->
             TextView(this).apply {
                 text = label
+                icons.getOrNull(index)?.let {
+                    setCompoundDrawablesRelative(it, null, null, null)
+                    compoundDrawablePadding = dp(12)
+                    gravity = Gravity.CENTER_VERTICAL
+                }
                 textSize = 15f
                 setTextColor(Color.WHITE)
                 background = ContextCompat.getDrawable(this@HomeActivity, R.drawable.bg_settings_row)

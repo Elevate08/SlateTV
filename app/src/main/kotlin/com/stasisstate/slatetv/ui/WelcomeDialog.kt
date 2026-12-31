@@ -7,7 +7,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.stasisstate.slatetv.R
-import com.stasisstate.slatetv.connector.immich.QrCodeGenerator
 import com.stasisstate.slatetv.settings.DefaultLauncherHelper
 import com.stasisstate.slatetv.settings.HomeSetupGuide
 

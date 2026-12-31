@@ -2,6 +2,7 @@ package com.stasisstate.slatetv.wallpaper
 
 import com.stasisstate.slatetv.plugin.api.PluginRequestContext
 import com.stasisstate.slatetv.settings.LauncherPreferences
+import com.stasisstate.slatetv.settings.LauncherSettings
 import com.stasisstate.slatetv.wallpaper.plugins.AmbientSlatePlugin
 import com.stasisstate.slatetv.wallpaper.plugins.PluginRegistry
 import com.stasisstate.slatetv.wallpaper.plugins.SlateCollectionPlugin
@@ -39,6 +40,24 @@ class SlateCollectionPluginTest {
         assertEquals(wallpapers[5].uri, SlateCollectionPlugin(startIndex = 5).fetchNext(request).imageUri)
         assertEquals(wallpapers[2].uri, SlateCollectionPlugin(startIndex = wallpapers.size + 2).fetchNext(request).imageUri)
         assertEquals(wallpapers.last().uri, SlateCollectionPlugin(startIndex = -1).fetchNext(request).imageUri)
+    }
+
+    @Test
+    fun `a selected wallpaper stays put and clearing it cycles again`() = runTest {
+        var selected = "aurora"
+        val plugin = SlateCollectionPlugin { selected }
+        repeat(3) { assertEquals("collection:aurora", plugin.fetchNext(request).id) }
+        selected = ""
+        assertTrue(plugin.fetchNext(request).id != plugin.fetchNext(request).id)
+    }
+
+    @Test
+    fun `only a known wallpaper on the collection counts as fixed`() {
+        val collection = SlateCollectionPlugin.PLUGIN_ID
+        assertTrue(LauncherSettings(activePluginId = collection, wallpaperId = "aurora").isWallpaperFixed)
+        assertFalse(LauncherSettings(activePluginId = collection).isWallpaperFixed)
+        assertFalse(LauncherSettings(activePluginId = collection, wallpaperId = "gone").isWallpaperFixed)
+        assertFalse(LauncherSettings(wallpaperId = "aurora").isWallpaperFixed)
     }
 
     @Test

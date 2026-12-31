@@ -105,8 +105,8 @@ class LiveTvSettingsActivity : LiveTvBaseActivity() {
 
         content.addView(sectionHeader("APP CHANNELS"))
         content.addView(text(
-            "Jellyfin: when the Jellyfin app is installed, its home-screen rows (Next Up, Latest Media, Watch Next) " +
-                "appear through App Channels. No Jellyfin sign-in is needed in Slate TV.",
+            "Home-screen rows from installed apps, such as Watch Next, appear through App Channels. " +
+                "No sign-in is needed in Slate TV.",
             15f, Ui.MUTED,
         ).apply { setPadding(dp(8), 0, dp(8), dp(8)) })
         content.addView(row("Customize App Channels", "Choose channels from installed apps") {

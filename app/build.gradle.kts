@@ -29,8 +29,8 @@ android {
         applicationId = "com.stasisstate.slatetv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.0.0-beta.11"
+        versionCode = 12
+        versionName = "1.0.0-beta.12"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -77,7 +77,6 @@ android {
 
 dependencies {
     implementation(project(":plugin-api"))
-    implementation(project(":connector-immich"))
     implementation(project(":connector-livetv"))
     implementation(project(":connector-homeassistant"))
 
@@ -89,6 +88,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
+    implementation(libs.zxing.core) // setup guide QR code
 
     // Optional, unrestricted Tip Jar (Google Play Billing)
     implementation(libs.android.billing)

@@ -1,4 +1,4 @@
-package com.stasisstate.slatetv.connector.immich
+package com.stasisstate.slatetv.ui
 
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -6,7 +6,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 
-object QrCodeGenerator {
+internal object QrCodeGenerator {
     fun generate(content: String, sizePx: Int = 360): Bitmap? {
         if (content.isBlank() || sizePx <= 0) return null
         return runCatching {

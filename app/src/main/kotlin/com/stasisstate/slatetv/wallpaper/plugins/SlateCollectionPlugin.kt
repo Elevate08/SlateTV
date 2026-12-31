@@ -11,14 +11,18 @@ import kotlin.random.Random
  * Zero-network collection of curated 1920x1080 wallpapers bundled in the APK
  * (`assets/wallpapers/<id>.webp`, served as `asset://wallpapers/<id>.webp`).
  *
- * Cycles through every wallpaper in order. The starting point is random so a launcher
+ * Shows the wallpaper named by [selectedId], or, when that names none, cycles through every one in order. The starting point is random so a launcher
  * process restart does not always open on the same image.
  */
 class SlateCollectionPlugin(
-    startIndex: Int = Random.nextInt(WALLPAPERS.size),
+    private val selectedId: () -> String = { "" },
 ) : BackgroundPlugin {
 
-    private val index = AtomicInteger(startIndex)
+    constructor(startIndex: Int) : this() {
+        index.set(startIndex)
+    }
+
+    private val index = AtomicInteger(Random.nextInt(WALLPAPERS.size))
 
     override val metadata: PluginMetadata = PluginMetadata(
         id = PLUGIN_ID,
@@ -30,7 +34,9 @@ class SlateCollectionPlugin(
     )
 
     override suspend fun fetchNext(request: PluginRequestContext): BackgroundMedia {
-        val wallpaper = WALLPAPERS[Math.floorMod(index.getAndIncrement(), WALLPAPERS.size)]
+        val selected = selectedId()
+        val wallpaper = WALLPAPERS.firstOrNull { it.id == selected }
+            ?: WALLPAPERS[Math.floorMod(index.getAndIncrement(), WALLPAPERS.size)]
         return BackgroundMedia(
             id = "collection:${wallpaper.id}",
             imageUri = wallpaper.uri,
