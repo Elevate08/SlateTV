@@ -58,8 +58,8 @@ internal val BUILT_IN_CATEGORIES: Map<String, AppCategory> = buildMap {
     // No public Play page (sideloaded or system apps): assigned by hand.
     put(
         ENTERTAINMENT,
-        "com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "org.smarttube.stable",
-        "org.smarttube.beta",
+        "com.teamsmart.videomanager.tv", "app.smarttube", "app.smarttube.fdroid", "org.smarttube.stable",
+        "org.smarttube.beta", // SmartTube's ids
     )
     put(TOOLS, "com.android.tv.settings")
 }

@@ -679,7 +679,12 @@ class HomeActivity : AppCompatActivity() {
             onFocusLabel = { setFocusedLabel(it) },
             onDialogOpen = { open ->
                 isContextMenuOpen = open
-                if (open) mainHandler.removeCallbacks(enterIdleRunnable) else resetIdleTimer()
+                if (open) {
+                    mainHandler.removeCallbacks(enterIdleRunnable)
+                } else {
+                    resetIdleTimer()
+                    if (regroupPending) regroup()
+                }
             },
         )
         lifecycleScope.launch {

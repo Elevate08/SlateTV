@@ -155,18 +155,26 @@ class CategoryRowsInstrumentedTest {
                 val now = it.findViewById<RowViewport>(R.id.homeRowsViewport).visibleRows
                 assertTrue("fewer rows with less room ($before -> $now)", now in 1 until before)
             }
+            assertClearOfTopColumn()
         }
     }
 
     @Test
     fun homeDrawsItsRowsOfflineWithNothingCached() {
         fun shell(command: String) = instrumentation.uiAutomation.executeShellCommand(command).close()
-        app.getSharedPreferences("slate_category_cache", 0).edit().clear().commit()
         packages.forEach { app.categoryResolver.setOverride(it, null) }
         // A dead proxy, not airplane mode: emulators keep their wired link up.
         shell("settings put global http_proxy 127.0.0.1:1")
         try {
-            Thread.sleep(2_000)
+            // The process learns of the proxy by broadcast; wait for it rather than for a fixed time.
+            val deadline = System.currentTimeMillis() + 15_000
+            while (System.getProperty("http.proxyHost") != "127.0.0.1" && System.currentTimeMillis() < deadline) {
+                Thread.sleep(100)
+            }
+            assertEquals("127.0.0.1", System.getProperty("http.proxyHost"))
+            // A connection kept from an earlier lookup would skip the proxy.
+            app.sharedHttpClient.connectionPool.evictAll()
+            app.getSharedPreferences("slate_category_cache", 0).edit().clear().commit()
             ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
                 settle(2_000)
                 scenario.onActivity {
