@@ -17,6 +17,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.stasisstate.slatetv.R
+import com.stasisstate.slatetv.ui.bindSetupQr
 
 /**
  * Helpers for making Slate TV the Default Home launcher on Android TV, including a
@@ -68,7 +69,13 @@ object DefaultLauncherHelper {
     private const val ADB_RESOLVE_HOME = "adb shell cmd package resolve-activity --brief --user current " +
         "--query-flags 65536 -a android.intent.action.MAIN -c android.intent.category.HOME"
 
-    internal fun adbTipText(selfPackage: String, currentHomePackage: String?): String = buildString {
+    internal fun adbTipText(selfPackage: String, currentHomePackage: String?, isGoogleTv: Boolean = false): String = buildString {
+        // On Google TV the resolved Home can be a setup-recovery screen, which must not be disabled either.
+        if (isGoogleTv || currentHomePackage == HomeSetupGuide.GOOGLE_TV_LAUNCHER) {
+            append("Google TV ignores the Home app setting. Don't turn off Google's launcher or setup apps: ")
+            append("your TV can be left without a working Home screen.")
+            return@buildString
+        }
         append("Connect to your TV over ADB. Set Slate TV as Home and check which launcher will open.\n\n")
         append(adbSetHomeCommand(selfPackage))
         append("\n\n$ADB_RESOLVE_HOME")
@@ -140,7 +147,6 @@ object DefaultLauncherHelper {
         val dlg = Dialog(activity, R.style.Theme_SlateTV_Dialog)
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = ContextCompat.getDrawable(activity, R.drawable.bg_dialog_surface)
             setPadding(dp(28), dp(24), dp(28), dp(24))
         }
 
@@ -175,7 +181,6 @@ object DefaultLauncherHelper {
 
         root.addView(text("Default Home Launcher", 20f, "#F8FAFC", 6))
         root.addView(text(statusText(status), 14f, "#94A3B8", 14))
-
         val launchError = text("", 14f, "#F8FAFC", 8).apply { visibility = View.GONE }
         root.addView(launchError)
 
@@ -210,7 +215,8 @@ object DefaultLauncherHelper {
             root.addView(text("Choose Clear defaults in App Info if your TV offers it.", 12f, "#64748B", 8))
         }
 
-        val adbText = text(adbTipText(activity.packageName, currentPkg), 12f, "#94A3B8", 8).apply {
+        val isGoogleTv = HomeSetupGuide.device(activity, currentPkg) == HomeSetupGuide.Device.GOOGLE_TV
+        val adbText = text(adbTipText(activity.packageName, currentPkg, isGoogleTv), 12f, "#94A3B8", 8).apply {
             typeface = android.graphics.Typeface.MONOSPACE
             visibility = View.GONE
             setTextIsSelectable(false)
@@ -229,8 +235,19 @@ object DefaultLauncherHelper {
             isFillViewport = false
             addView(root)
         }
-        dlg.setContentView(scroll)
-        dlg.window?.setLayout(dp(560), ViewGroup.LayoutParams.WRAP_CONTENT)
+        // The QR sits beside the scrolling column so it stays visible and doesn't push buttons off screen.
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            background = ContextCompat.getDrawable(activity, R.drawable.bg_dialog_surface)
+        }
+        content.addView(scroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val qr = activity.layoutInflater.inflate(R.layout.view_setup_qr, content, false)
+        bindSetupQr(qr)
+        (qr.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(28)
+        content.addView(qr)
+        dlg.setContentView(content)
+        dlg.window?.setLayout(dp(820), ViewGroup.LayoutParams.WRAP_CONTENT)
         dlg.show()
         (if (status.isOverridden) adbToggle else firstButton)?.requestFocus()
     }

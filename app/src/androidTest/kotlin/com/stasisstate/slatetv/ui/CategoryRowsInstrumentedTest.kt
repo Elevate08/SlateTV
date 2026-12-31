@@ -9,6 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.stasisstate.slatetv.R
+import com.stasisstate.slatetv.SkipWelcomeRule
 import com.stasisstate.slatetv.SlateApplication
 import com.stasisstate.slatetv.calendar.CalendarEvent
 import com.stasisstate.slatetv.category.AppCategory
@@ -17,12 +18,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** D-pad behavior of the category rows, on whatever launchable apps the device has. */
 @RunWith(AndroidJUnit4::class)
 class CategoryRowsInstrumentedTest {
+    @get:Rule val skipWelcome = SkipWelcomeRule()
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as SlateApplication
     private var savedPins = emptyList<String>()

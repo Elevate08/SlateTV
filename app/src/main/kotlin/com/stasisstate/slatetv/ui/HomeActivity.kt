@@ -48,6 +48,7 @@ import com.stasisstate.slatetv.connector.homeassistant.HaStatus
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantRuntime
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantSettingsActivity
 import com.stasisstate.slatetv.settings.DefaultLauncherHelper
+import com.stasisstate.slatetv.settings.HomeSetupGuide
 import com.stasisstate.slatetv.settings.LauncherSettings
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -141,6 +142,8 @@ class HomeActivity : AppCompatActivity() {
     private var currentSettings: LauncherSettings = LauncherSettings()
     private var isIdleGalleryMode = false
     private var isContextMenuOpen = false
+    private var welcomeDialog: WelcomeDialog? = null
+    private val isWelcomeOpen: Boolean get() = welcomeDialog != null
     private var reorderingPackageName: String? = null
     private var reorderingLabel: String? = null
     private val dockReorder = DockReorderController()
@@ -246,6 +249,37 @@ class HomeActivity : AppCompatActivity() {
         reloadApps()
         registerSystemObservers()
         resetIdleTimer()
+        // Only from onCreate, never onResume: it must not pop up after a permission prompt or picker.
+        hudContainer.post { showWelcomeOnFirstLaunch() }
+    }
+
+    private fun showWelcomeOnFirstLaunch() {
+        if (isDestroyed || isFinishing) return
+        val show = HomeSetupGuide.shouldShowWelcome(
+            alreadyShown = HomeSetupGuide.wasWelcomeShown(this),
+            isDefaultHome = DefaultLauncherHelper.getHomeStatus(this).isActive,
+        )
+        HomeSetupGuide.setWelcomeShown(this)
+        if (show) showWelcome()
+    }
+
+    private fun showWelcome() {
+        if (isWelcomeOpen) return
+        welcomeDialog = WelcomeDialog(
+            activity = this,
+            onSetDefault = ::requestDefaultHome,
+            onOpenHomeSettings = ::openHomeSettings,
+            onDismissed = {
+                welcomeDialog = null
+                if (!isDestroyed) {
+                    resetIdleTimer()
+                    if (regroupPending) regroup()
+                    refreshSettingsIfOpen()
+                }
+            },
+        )
+        mainHandler.removeCallbacks(enterIdleRunnable)
+        welcomeDialog?.show()
     }
 
     override fun onStart() {
@@ -289,6 +323,7 @@ class HomeActivity : AppCompatActivity() {
         }
         updateOfflineIndicator()
         ensureValidFocus()
+        welcomeDialog?.refresh()
         resetIdleTimer()
         refreshSettingsIfOpen()
     }
@@ -338,6 +373,7 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        welcomeDialog?.dismiss()
         wallpaperCollectJob?.cancel()
         tipJarCollectJob?.cancel()
         reloadAppsJob?.cancel()
@@ -671,6 +707,7 @@ class HomeActivity : AppCompatActivity() {
                 tipJar.launch(this, productId)
             },
             onManageDefaultHome = { showDefaultLauncherDialog() },
+            onShowWelcome = { showWelcome() },
             calendarStatus = ::calendarSettingsStatus,
             onCalendarSettingClicked = ::onCalendarSettingClicked,
             homeAssistantStatus = ::homeAssistantSettingsStatus,
@@ -811,7 +848,10 @@ class HomeActivity : AppCompatActivity() {
 
     private fun onHomePickerResult() {
         refreshSettingsIfOpen()
-        if (DefaultLauncherHelper.getHomeStatus(this).isActive) {
+        val welcome = welcomeDialog
+        if (welcome != null) {
+            welcome.onPickerResult()
+        } else if (DefaultLauncherHelper.getHomeStatus(this).isActive) {
             Toast.makeText(this, "Slate TV is your Default Home launcher", Toast.LENGTH_SHORT).show()
         } else {
             showDefaultLauncherDialog()
@@ -825,13 +865,18 @@ class HomeActivity : AppCompatActivity() {
     private fun showDefaultLauncherDialog() {
         DefaultLauncherHelper.showDefaultLauncherDialog(
             activity = this,
-            onSetDefault = {
-                val roleIntent = DefaultLauncherHelper.buildRequestHomeRoleIntent(this)
-                launchHomePicker(listOfNotNull(roleIntent) + DefaultLauncherHelper.buildHomeSettingsFallbackIntents())
-            },
-            onOpenHomeSettings = { launchHomePicker(DefaultLauncherHelper.buildHomeSettingsFallbackIntents()) },
+            onSetDefault = ::requestDefaultHome,
+            onOpenHomeSettings = ::openHomeSettings,
         )
     }
+
+    private fun requestDefaultHome(): Boolean {
+        val roleIntent = DefaultLauncherHelper.buildRequestHomeRoleIntent(this)
+        return launchHomePicker(listOfNotNull(roleIntent) + DefaultLauncherHelper.buildHomeSettingsFallbackIntents())
+    }
+
+    private fun openHomeSettings(): Boolean =
+        launchHomePicker(DefaultLauncherHelper.buildHomeSettingsFallbackIntents())
 
     private fun setupTipJar() {
         tipJar = TipJar(this) { message ->
@@ -1116,7 +1161,7 @@ class HomeActivity : AppCompatActivity() {
     private fun focusDockPackage(packageName: String) = homeRows.focusPackage(packageName)
 
     private fun enterIdleGalleryMode() {
-        if (isIdleGalleryMode || isContextMenuOpen || reorderingPackageName != null ||
+        if (isIdleGalleryMode || isContextMenuOpen || isWelcomeOpen || reorderingPackageName != null ||
             allAppsController.isVisible || settingsController.isVisible
         ) {
             return
@@ -1153,7 +1198,7 @@ class HomeActivity : AppCompatActivity() {
     private fun resetIdleTimer() {
         mainHandler.removeCallbacks(enterIdleRunnable)
         val idleSec = currentSettings.idleGallerySeconds
-        if (idleSec > 0 && !isContextMenuOpen && reorderingPackageName == null &&
+        if (idleSec > 0 && !isContextMenuOpen && !isWelcomeOpen && reorderingPackageName == null &&
             !allAppsController.isVisible && !settingsController.isVisible
         ) {
             mainHandler.postDelayed(enterIdleRunnable, idleSec * 1_000L)

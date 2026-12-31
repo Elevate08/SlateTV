@@ -39,6 +39,8 @@ adb shell pm grant com.stasisstate.slatetv android.permission.READ_TV_LISTINGS
 
 ## 2. Set Slate TV as the Home launcher
 
+On first launch, if Slate TV isn't already your Home app, a welcome screen offers these steps once. Reopen it from **Slate TV Settings → APPS & SYSTEM → Home Setup Guide**.
+
 1. Open **Slate TV Settings → APPS & SYSTEM → Default Home Launcher → Set Slate TV as Default Home**. Pick **Slate TV** and select **Set as default**, then press **Home** to check.
 2. If you used an Accessibility-based launcher before, turn off its service in **Settings → Device Preferences → Accessibility**.
 3. If Home still opens the stock launcher, set Slate TV as Home over ADB, then check which app handles Home:

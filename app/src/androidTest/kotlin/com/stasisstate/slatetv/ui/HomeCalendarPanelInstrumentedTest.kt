@@ -8,16 +8,20 @@ import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.stasisstate.slatetv.R
+import com.stasisstate.slatetv.SkipWelcomeRule
 import com.stasisstate.slatetv.calendar.CalendarEvent
 import java.time.Instant
 import java.util.Formatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HomeCalendarPanelInstrumentedTest {
+    @get:Rule val skipWelcome = SkipWelcomeRule()
+
     @Test
     fun panelStaysOutOfDpadFocusAndClearsRowsWhenEventsAreRemoved() = withPanel { container, panel ->
         assertEquals(View.GONE, container.visibility)

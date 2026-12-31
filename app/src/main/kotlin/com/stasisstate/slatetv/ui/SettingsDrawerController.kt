@@ -46,6 +46,7 @@ internal class SettingsDrawerController(
     private val onClearCache: () -> Unit,
     private val onTipSelected: (productId: String) -> Unit,
     private val onManageDefaultHome: () -> Unit,
+    private val onShowWelcome: () -> Unit,
     private val calendarStatus: () -> Int,
     private val onCalendarSettingClicked: () -> Unit,
     private val homeAssistantStatus: () -> String,
@@ -250,6 +251,13 @@ internal class SettingsDrawerController(
             },
             "default-home",
             onClick = onManageDefaultHome,
+        )
+
+        addRow(
+            context.getString(R.string.welcome_settings_row),
+            context.getString(R.string.welcome_settings_row_subtitle),
+            "home-setup-guide",
+            onClick = onShowWelcome,
         )
 
         addRow(
