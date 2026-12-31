@@ -85,13 +85,13 @@ internal class WelcomeDialog(
         )
         steps.setText(
             when {
+                home.isActive -> R.string.welcome_steps_active
                 device == HomeSetupGuide.Device.GOOGLE_TV -> R.string.welcome_steps_google_tv
                 home.isOverridden -> R.string.welcome_steps_overridden
                 device == HomeSetupGuide.Device.SHIELD -> R.string.welcome_steps_shield
                 else -> R.string.welcome_steps_other
             },
         )
-        steps.visibility = if (home.isActive) View.GONE else View.VISIBLE
         // With the role already held there is nothing left for the role request to do.
         setDefault.visibility = if (home.isActive || home.roleHeld) View.GONE else View.VISIBLE
         openSettings.visibility = if (home.isActive) View.GONE else View.VISIBLE
@@ -105,8 +105,8 @@ internal class WelcomeDialog(
         // Don't start the user on an action Google TV is known to ignore.
         val ignored = HomeSetupGuide.device(activity, home.otherLauncherPackage) == HomeSetupGuide.Device.GOOGLE_TV
         return when {
-            home.isActive || ignored -> skip
-            home.roleHeld -> openSettings
+            // Overridden: choosing again won't help, so don't start on the settings button either.
+            home.isActive || ignored || home.roleHeld -> skip
             else -> setDefault
         }
     }

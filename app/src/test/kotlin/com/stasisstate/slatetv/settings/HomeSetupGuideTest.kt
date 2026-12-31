@@ -26,5 +26,7 @@ class HomeSetupGuideTest {
     fun neverSuggestsDisablingTheGoogleTvLauncher() {
         val tip = DefaultLauncherHelper.adbTipText("com.stasisstate.slatetv", HomeSetupGuide.GOOGLE_TV_LAUNCHER)
         assertFalse(tip.contains("disable-user"))
+        val recovery = DefaultLauncherHelper.adbTipText("com.stasisstate.slatetv", "com.example.recovery", isGoogleTv = true)
+        assertFalse(recovery.contains("disable-user"))
     }
 }

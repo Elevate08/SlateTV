@@ -11,6 +11,7 @@
     <string name="welcome_steps_other">1. Select \"Set as default Home\", pick Slate TV, then confirm.\n2. Press Home to check.\n3. Still opening another launcher? Finish over ADB with the guide.</string>
     <string name="welcome_status_unchanged">Home hasn\'t changed. Try \"Open Home settings\", or follow the guide.</string>
     <string name="welcome_steps_overridden">• Choosing Slate TV again won\'t help on this TV.\n• Finish over ADB: scan the code for the steps.</string>
+    <string name="welcome_steps_active">You\'re all set. Press Home any time to come back here.</string>
     <string name="welcome_set_default">Set as default Home</string>
     <string name="welcome_open_settings">Open Home settings</string>
     <string name="welcome_skip">Skip for now</string>
