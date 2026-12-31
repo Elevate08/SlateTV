@@ -979,12 +979,12 @@ class HomeActivity : AppCompatActivity() {
 
         if (fromDock && isPinned) {
             options += "Move / Reorder" to { enterDockReorderMode(appInfo) }
-            options += "Unpin from Dock" to {
+            options += "Unpin from Home" to {
                 app.dockPreferences.unpin(appInfo.packageName)
                 reloadApps()
             }
         } else {
-            options += (if (isPinned) "Unpin from Dock" else "Pin to Dock") to {
+            options += (if (isPinned) "Unpin from Home" else "Pin to Home") to {
                 if (isPinned) app.dockPreferences.unpin(appInfo.packageName)
                 else app.dockPreferences.pin(appInfo.packageName)
                 reloadApps()

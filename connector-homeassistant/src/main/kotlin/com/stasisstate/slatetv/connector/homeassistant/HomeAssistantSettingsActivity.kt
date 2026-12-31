@@ -183,7 +183,7 @@ class HomeAssistantSettingsActivity : AppCompatActivity() {
         // Live entities cover what's subscribed; the full list (once loaded) covers the rest.
         val names = allEntities.orEmpty().associateBy { it.entityId } + runtime.entities.value
         val controlsSummary = if (c.homeEntityIds.isEmpty()) {
-            "None — pick lights, switches, scenes or scripts to show above the dock"
+            "None — pick lights, switches, scenes or scripts to show above your apps"
         } else {
             val titles = c.homeEntityIds.map { names[it]?.friendlyName ?: it }
             // Same-named controls ("Ceiling", "Ceiling") get their area once the registry is loaded.

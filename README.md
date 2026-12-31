@@ -12,9 +12,9 @@ Slate TV is completely free and open source—with zero ads, zero paywalls, and 
 
 ## Screenshots
 
-| Full-Bleed Gallery Home | Optional Home Shelf (On Now + Guide) |
+| Full-Bleed Gallery Home | Category Rows |
 | :---: | :---: |
-| ![Gallery Home](app/src/main/play/listings/en-US/graphics/tv-screenshots/1.png) | ![Home Shelf](app/src/main/play/listings/en-US/graphics/tv-screenshots/2.png) |
+| ![Gallery Home](app/src/main/play/listings/en-US/graphics/tv-screenshots/1.png) | ![Category Rows](app/src/main/play/listings/en-US/graphics/tv-screenshots/2.png) |
 
 | All Apps Grid | Settings Drawer |
 | :---: | :---: |
@@ -59,7 +59,7 @@ Slate TV ships as a **single self-contained APK / App Bundle**—no companion AP
 | **D-Pad Up** (from the top row of All Apps) or **Back** | Returns to where you were |
 | **D-Pad Down** (from the gear) | Returns to where you came from |
 | **D-Pad Down** (from Shelf) | Moves from shelf header → shelf cards → app rows |
-| **Any Key** (in Gallery Mode) | Restores dock & HUD immediately |
+| **Any Key** (in Gallery Mode) | Restores apps & HUD immediately |
 | **Media Next** / **Channel Up** | Skips immediately to the next background photo |
 
 **Category rows.** An app's row comes from your own choice, then a built-in list of common TV apps, then its public Google Play page (fetched once and cached; this sends the package name to Google; turn it off in Settings → Google Play Category Lookup), then what the app declares, else **Other**.
