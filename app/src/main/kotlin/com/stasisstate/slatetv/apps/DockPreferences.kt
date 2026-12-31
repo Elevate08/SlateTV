@@ -13,9 +13,9 @@ interface DockStorage {
     fun putBoolean(key: String, value: Boolean)
 }
 
-class SharedPrefsDockStorage(context: Context) : DockStorage {
+class SharedPrefsDockStorage(context: Context, name: String = "slate_dock_prefs") : DockStorage {
     private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences("slate_dock_prefs", Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
 
     override fun getString(key: String, default: String?): String? = prefs.getString(key, default)
     override fun putString(key: String, value: String) = prefs.edit().putString(key, value).apply()
@@ -72,6 +72,24 @@ class DockPreferences(private val storage: DockStorage) {
         if (target == index) return false
         val item = current.removeAt(index)
         current.add(target, item)
+        setPinnedPackages(current)
+        return true
+    }
+
+    /**
+     * Moves [packageName] by [delta] slots among [row] (its home row, a subset of the pins) by
+     * trading places with that neighbor; apps in other rows keep their positions.
+     */
+    fun movePinnedWithin(packageName: String, delta: Int, row: List<String>): Boolean {
+        val from = row.indexOf(packageName)
+        val neighbor = row.getOrNull(from + delta)
+        if (from == -1 || delta == 0 || neighbor == null) return false
+        val current = getPinnedPackages().toMutableList()
+        val a = current.indexOf(packageName)
+        val b = current.indexOf(neighbor)
+        if (a == -1 || b == -1) return false
+        current[a] = neighbor
+        current[b] = packageName
         setPinnedPackages(current)
         return true
     }

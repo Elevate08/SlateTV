@@ -1,4 +1,4 @@
-Slate TV is a minimal, gallery-first launcher for Android TV. A full-screen photo backdrop sets the scene, with a clock, photo captions, and a dock for your favorite apps. Open All Apps to find the rest, or let the home screen fade into an idle gallery.
+Slate TV is a minimal, gallery-first launcher for Android TV. A full-screen photo backdrop sets the scene, with a clock, photo captions, and rows for your favorite apps, sorted by category (app categories come from Google Play). Open All Apps to find the rest, or let the home screen fade into an idle gallery.
 
 Slate TV is engineered for fast, reliable wake recovery on Android TV, handling HDMI-CEC display and HDR mode switches cleanly without blank screens. No Accessibility Service is required.
 

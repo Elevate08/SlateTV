@@ -26,6 +26,7 @@ import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
@@ -34,14 +35,15 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.stasisstate.slatetv.R
 import com.stasisstate.slatetv.SlateApplication
 import com.stasisstate.slatetv.apps.AppInfo
 import com.stasisstate.slatetv.billing.TipJar
 import com.stasisstate.slatetv.calendar.CalendarAgenda
 import com.stasisstate.slatetv.calendar.GoogleCalendarSource
+import com.stasisstate.slatetv.category.AppCategory
+import com.stasisstate.slatetv.category.HomeRow
+import com.stasisstate.slatetv.category.groupIntoRows
 import com.stasisstate.slatetv.connector.homeassistant.HaStatus
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantRuntime
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantSettingsActivity
@@ -80,7 +82,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var offlineBadge: TextView
     private lateinit var homeClock: TextClock
     private lateinit var focusedLabelText: TextView
-    private lateinit var dockRecyclerView: RecyclerView
+    private lateinit var homeRows: HomeRowsController
     private lateinit var btnAllApps: ImageButton
     private lateinit var btnNextPhoto: ImageButton
     private lateinit var btnSettings: ImageButton
@@ -127,13 +129,16 @@ class HomeActivity : AppCompatActivity() {
     private var restoreRetries = 0
     private var restoreRetryPosted = false
     private var lastUserKeyAt = 0L
-    private lateinit var dockAdapter: AppDockAdapter
     private lateinit var allAppsController: AllAppsOverlayController
     private lateinit var settingsController: SettingsDrawerController
     private lateinit var tipJar: TipJar
 
     private var allInstalledApps: List<AppInfo> = emptyList()
     private var dockApps: List<AppInfo> = emptyList()
+    private var shownRows: List<HomeRow<String>> = emptyList()
+    private var regroupPending = false
+    private var categoryJob: Job? = null
+    private var contextDialog: Dialog? = null
     private var currentSettings: LauncherSettings = LauncherSettings()
     private var isIdleGalleryMode = false
     private var isContextMenuOpen = false
@@ -175,6 +180,8 @@ class HomeActivity : AppCompatActivity() {
                 app.wallpaperManager.onNetworkRestored()
                 shelfManager.refresh()
                 HomeAssistantRuntime.reconnectIfIdle()
+                app.categoryResolver.onNetworkRestored()
+                lookUpCategories()
             }
         }
 
@@ -369,6 +376,8 @@ class HomeActivity : AppCompatActivity() {
                 rememberCurrentHomeFocus()
             }
 
+            if (handleRowKey(event)) return true
+
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_NEXT,
                 KeyEvent.KEYCODE_CHANNEL_UP,
@@ -425,6 +434,37 @@ class HomeActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    /** D-pad inside the category rows and between them and the pills. */
+    private fun handleRowKey(event: KeyEvent): Boolean {
+        if (allAppsController.isVisible || settingsController.isVisible) return false
+        if (btnAllApps.hasFocus() || btnNextPhoto.hasFocus()) {
+            return when {
+                // Nothing is below the pills; focus search would pick a row that is scrolled away.
+                event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> true
+                event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && btnAllApps.hasFocus() -> homeRows.focusLastTile()
+                else -> false
+            }
+        }
+        val (row, index) = currentFocus?.let(homeRows::locate) ?: return false
+        val move = resolveRowMove(homeRows.rowSizes(), row, index, event.keyCode, homeRows::rememberedIndex)
+            ?: return false
+        return when (move) {
+            // Within a row the list handles it, scrolling as it goes.
+            is RowMove.To -> if (move.row == row) false else {
+                homeRows.focusTileWhenReady(move.row, move.index)
+                true
+            }
+            RowMove.Pills -> btnAllApps.requestFocus()
+            RowMove.Stay -> true
+            // A held Up stops at the top row instead of running on to the gear and Gallery Mode.
+            RowMove.ExitUp -> event.repeatCount > 0
+            RowMove.LastRowDown -> onDownFromLastRow()
+        }
+    }
+
+    /** Down below the bottom row does nothing yet; this is the place to hang an action on it. */
+    private fun onDownFromLastRow(): Boolean = true
+
     private fun registerBackHandler() {
         onBackPressedDispatcher.addCallback(
             this,
@@ -462,31 +502,90 @@ class HomeActivity : AppCompatActivity() {
         homeClock = findViewById(R.id.homeClock)
         calendarPanel = HomeCalendarPanel(findViewById(R.id.homeCalendarPanel))
         focusedLabelText = findViewById(R.id.focusedLabelText)
-        dockRecyclerView = findViewById(R.id.dockRecyclerView)
         btnAllApps = findViewById(R.id.btnAllApps)
         btnNextPhoto = findViewById(R.id.btnNextPhoto)
         btnSettings = findViewById(R.id.btnSettings)
     }
 
     private fun setupDock() {
-        dockAdapter = AppDockAdapter(
-            onAppClick = { info ->
-                if (reorderingPackageName != null) exitDockReorderMode() else launchApp(info)
-            },
-            onAppLongClick = { info ->
-                if (reorderingPackageName == null) showAppContextMenu(info, fromDock = true)
-            },
-            onAppFocused = { info ->
-                val reordering = reorderingPackageName
-                setFocusedLabel(
-                    if (reordering != null) DockReorderController.prompt(reorderingLabel ?: info.label) else info.label,
-                )
-            },
+        homeRows = HomeRowsController(
+            viewport = findViewById(R.id.homeRowsViewport),
+            container = findViewById(R.id.homeRows),
+            newAdapter = ::newDockAdapter,
         )
-        dockRecyclerView.layoutManager =
-            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        dockRecyclerView.adapter = dockAdapter
-        dockRecyclerView.itemAnimator = null
+        hudContainer.viewTreeObserver.addOnGlobalLayoutListener { fitRows() }
+    }
+
+    private fun newDockAdapter() = AppDockAdapter(
+        onAppClick = { info ->
+            if (reorderingPackageName != null) exitDockReorderMode() else launchApp(info)
+        },
+        onAppLongClick = { info ->
+            if (reorderingPackageName == null) showAppContextMenu(info, fromDock = true)
+        },
+        onAppFocused = { info ->
+            val reordering = reorderingPackageName
+            setFocusedLabel(
+                if (reordering != null) DockReorderController.prompt(reorderingLabel ?: info.label) else info.label,
+            )
+        },
+    )
+
+    /** Sizes the row window to what is free below the clock and calendar (at least one row). */
+    private fun fitRows() {
+        val rowHeight = homeRows.rowHeight()
+        if (rowHeight == 0 || hudContainer.height == 0) return
+        fun used(id: Int): Int {
+            val view = findViewById<View>(id)
+            if (view.visibility == View.GONE) return 0
+            val margins = view.layoutParams as ViewGroup.MarginLayoutParams
+            return view.height + margins.topMargin + margins.bottomMargin
+        }
+        val available = hudContainer.height - hudContainer.paddingTop - hudContainer.paddingBottom -
+            used(R.id.homeTopColumn) - used(R.id.homeShelfContainer) - used(R.id.homeAssistantControls) -
+            used(R.id.focusedLabelText) - dp(8)
+        val count = rowsThatFit(available, rowHeight)
+        // Not from inside the layout pass: a requestLayout made there is dropped.
+        hudContainer.post { homeRows.setVisibleRows(count) }
+    }
+
+    private fun categoryOf(info: AppInfo): AppCategory =
+        app.categoryResolver.categoryOf(info.packageName, info.systemCategory)
+
+    private fun submitRows(onSubmitted: () -> Unit = {}) {
+        val rows = groupIntoRows(dockApps, ::categoryOf)
+        shownRows = rows.map { row -> HomeRow(row.category, row.apps.map { it.packageName }) }
+        regroupPending = false
+        homeRows.submit(rows)
+        onSubmitted()
+    }
+
+    /** Moves tiles whose category changed, keeping focus on the same app. Held while one is being moved. */
+    private fun regroup() {
+        if (reorderingPackageName != null || isContextMenuOpen) {
+            regroupPending = true
+            return
+        }
+        val rows = groupIntoRows(dockApps, ::categoryOf)
+        if (rows.map { row -> HomeRow(row.category, row.apps.map { it.packageName }) } == shownRows) {
+            regroupPending = false
+            return
+        }
+        // Moving a focused tile drops focus; the framework's pick is not the user's.
+        focusRestorePending = true
+        submitRows { hudContainer.post { ensureValidFocus() } }
+    }
+
+    /** Asks the Play Store about shown apps we can't place, one at a time, off the drawing path. */
+    private fun lookUpCategories() {
+        if (categoryJob?.isActive == true) return
+        val resolver = app.categoryResolver
+        categoryJob = lifecycleScope.launch {
+            while (true) {
+                val next = dockApps.firstOrNull { resolver.needsLookup(it.packageName) } ?: break
+                if (resolver.lookup(next.packageName)) regroup()
+            }
+        }
     }
 
     private fun setupActionPills() {
@@ -783,21 +882,21 @@ class HomeActivity : AppCompatActivity() {
             dockApps = loadedDock
 
             val reordering = reorderingPackageName
-            if (reordering != null && reordering !in pinnedOrder) {
+            if (reordering != null && loadedDock.none { it.packageName == reordering }) {
                 exitDockReorderMode()
-            } else if (reordering != null) {
-                dockReorder.syncOrder(pinnedOrder)
-                dockAdapter.setReorderingPackage(reordering)
             }
-            dockAdapter.submitList(loadedDock) {
-                if (reorderingPackageName != null) {
-                    focusDockPackage(reorderingPackageName!!)
+            submitRows {
+                reorderingPackageName?.let { pkg ->
+                    dockReorder.syncOrder(homeRows.packagesInRowOf(pkg))
+                    homeRows.setReorderingPackage(pkg)
+                    homeRows.focusPackage(pkg)
                 }
             }
             allAppsController.updateApps(visibleApps, pinnedOrder.toSet())
             if (reorderingPackageName == null) {
-                dockRecyclerView.post { ensureValidFocus() }
+                hudContainer.post { ensureValidFocus() }
             }
+            lookUpCategories()
         }
     }
 
@@ -811,27 +910,83 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun showAppContextMenu(appInfo: AppInfo, fromDock: Boolean) {
-        val dlg = Dialog(this, R.style.Theme_SlateTV_Dialog)
         val pinned = app.dockPreferences.getPinnedPackages()
         val isPinned = appInfo.packageName in pinned
+        val options = mutableListOf<Pair<String, () -> Unit>>()
 
+        if (fromDock && isPinned) {
+            options += "Move / Reorder" to { enterDockReorderMode(appInfo) }
+            options += "Unpin from Dock" to {
+                app.dockPreferences.unpin(appInfo.packageName)
+                reloadApps()
+            }
+        } else {
+            options += (if (isPinned) "Unpin from Dock" else "Pin to Dock") to {
+                if (isPinned) app.dockPreferences.unpin(appInfo.packageName)
+                else app.dockPreferences.pin(appInfo.packageName)
+                reloadApps()
+            }
+        }
+
+        if (fromDock || isPinned) {
+            options += "Category: ${categoryOf(appInfo).title}" to { showCategoryMenu(appInfo) }
+        }
+
+        options += "Hide App" to {
+            app.dockPreferences.hide(appInfo.packageName)
+            reloadApps()
+        }
+
+        options += "App Info" to {
+            runCatching {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.parse("package:${appInfo.packageName}")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
+            }
+            Unit
+        }
+
+        showOptionsDialog(appInfo.label, options)
+    }
+
+    private fun showCategoryMenu(appInfo: AppInfo) {
+        val current = app.categoryResolver.overrideFor(appInfo.packageName)
+        fun choose(category: AppCategory?) {
+            app.categoryResolver.setOverride(appInfo.packageName, category)
+            regroup()
+            lookUpCategories()
+        }
+        val choices = listOf<AppCategory?>(null) + AppCategory.entries
+        showOptionsDialog(
+            title = "Category for ${appInfo.label}",
+            options = choices.map { category ->
+                val mark = if (category == current) "✓  " else ""
+                (mark + (category?.title ?: "Automatic")) to { choose(category) }
+            },
+            focusIndex = choices.indexOf(current),
+        )
+    }
+
+    private fun showOptionsDialog(title: String, options: List<Pair<String, () -> Unit>>, focusIndex: Int = 0) {
+        val dlg = Dialog(this, R.style.Theme_SlateTV_Dialog)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = ContextCompat.getDrawable(this@HomeActivity, R.drawable.bg_dialog_surface)
             setPadding(dp(24), dp(20), dp(24), dp(20))
-            layoutParams = ViewGroup.LayoutParams(dp(340), ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         root.addView(TextView(this).apply {
-            text = appInfo.label
+            text = title
             textSize = 18f
             setTextColor(Color.WHITE)
             setPadding(0, 0, 0, dp(12))
         })
 
-        var firstOption: View? = null
-        fun addOption(title: String, action: () -> Unit) {
-            val row = TextView(this).apply {
-                text = title
+        val rows = options.map { (label, action) ->
+            TextView(this).apply {
+                text = label
                 textSize = 15f
                 setTextColor(Color.WHITE)
                 background = ContextCompat.getDrawable(this@HomeActivity, R.drawable.bg_settings_row)
@@ -844,55 +999,35 @@ class HomeActivity : AppCompatActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                 ).apply { bottomMargin = dp(8) }
                 setOnClickListener {
+                    contextDialog = null
+                    isContextMenuOpen = false
                     dlg.dismiss()
+                    resetIdleTimer()
                     action()
+                    if (regroupPending && !isContextMenuOpen) regroup()
                 }
-            }
-            if (firstOption == null) firstOption = row
-            root.addView(row)
+            }.also(root::addView)
         }
 
-        if (fromDock && isPinned) {
-            addOption("Move / Reorder") {
-                enterDockReorderMode(appInfo)
-            }
-            addOption("Unpin from Dock") {
-                app.dockPreferences.unpin(appInfo.packageName)
-                reloadApps()
-            }
-        } else {
-            addOption(if (isPinned) "Unpin from Dock" else "Pin to Dock") {
-                if (isPinned) app.dockPreferences.unpin(appInfo.packageName)
-                else app.dockPreferences.pin(appInfo.packageName)
-                reloadApps()
-            }
-        }
-
-        addOption("Hide App") {
-            app.dockPreferences.hide(appInfo.packageName)
-            reloadApps()
-        }
-
-        addOption("App Info") {
-            runCatching {
-                startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.parse("package:${appInfo.packageName}")
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    },
-                )
-            }
-        }
-
-        dlg.setContentView(root)
+        dlg.setContentView(
+            ScrollView(this).apply {
+                layoutParams = ViewGroup.LayoutParams(dp(340), ViewGroup.LayoutParams.WRAP_CONTENT)
+                addView(root)
+            },
+        )
+        contextDialog = dlg
         isContextMenuOpen = true
         mainHandler.removeCallbacks(enterIdleRunnable)
         dlg.setOnDismissListener {
+            // Choosing an option already cleared this; only Back arrives here as the current dialog.
+            if (contextDialog !== dlg) return@setOnDismissListener
+            contextDialog = null
             isContextMenuOpen = false
             resetIdleTimer()
+            if (regroupPending) regroup()
         }
         dlg.show()
-        firstOption?.requestFocus()
+        rows.getOrNull(focusIndex)?.requestFocus()
     }
 
     private fun handleDockReorderKey(event: KeyEvent): Boolean {
@@ -905,8 +1040,8 @@ class HomeActivity : AppCompatActivity() {
             is DockReorderController.KeyResult.Moved -> {
                 val pkg = reorderingPackageName ?: return true
                 val delta = if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
-                app.dockPreferences.movePinned(pkg, delta)
-                val persisted = app.dockPreferences.getPinnedPackages()
+                app.dockPreferences.movePinnedWithin(pkg, delta, homeRows.packagesInRowOf(pkg))
+                val persisted = app.dockPreferences.getPinnedPackages().filter { it in dockReorder.order }
                 if (persisted != dockReorder.order) dockReorder.syncOrder(persisted)
                 if (!dockReorder.active || reorderingPackageName !in persisted) {
                     exitDockReorderMode()
@@ -923,14 +1058,14 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun enterDockReorderMode(appInfo: AppInfo) {
-        val pinned = app.dockPreferences.getPinnedPackages()
-        if (!dockReorder.enter(appInfo.packageName, pinned)) return
+        if (appInfo.packageName !in app.dockPreferences.getPinnedPackages()) return
+        if (!dockReorder.enter(appInfo.packageName, homeRows.packagesInRowOf(appInfo.packageName))) return
         reorderingPackageName = appInfo.packageName
         reorderingLabel = appInfo.label
-        dockAdapter.setReorderingPackage(appInfo.packageName)
+        homeRows.setReorderingPackage(appInfo.packageName)
         setFocusedLabel(DockReorderController.prompt(appInfo.label))
         mainHandler.removeCallbacks(enterIdleRunnable)
-        publishDockOrder(appInfo.packageName)
+        homeRows.focusPackage(appInfo.packageName)
     }
 
     private fun exitDockReorderMode() {
@@ -939,48 +1074,28 @@ class HomeActivity : AppCompatActivity() {
         reorderingPackageName = null
         reorderingLabel = null
         dockReorder.exit()
-        if (::dockAdapter.isInitialized) dockAdapter.setReorderingPackage(null)
-        if (::focusedLabelText.isInitialized) setFocusedLabel(label.orEmpty())
-        if (::dockRecyclerView.isInitialized) focusDockPackage(pkg)
+        if (::homeRows.isInitialized) {
+            homeRows.setReorderingPackage(null)
+            setFocusedLabel(label.orEmpty())
+            focusDockPackage(pkg)
+            if (regroupPending) regroup()
+        }
         if (::settingsController.isInitialized) resetIdleTimer()
     }
 
     /**
-     * Rebuilds the visible dock from the persisted pin order and the apps already loaded,
-     * then locks focus on [packageName] at its new adapter index.
+     * Rebuilds the rows from the persisted pin order and the apps already loaded,
+     * then locks focus on [packageName] at its new position.
      */
     private fun publishDockOrder(packageName: String) {
-        val known = (dockApps + dockAdapter.currentList).associateBy { it.packageName }
-        val updated = dockReorder.order.mapNotNull { known[it] }
-        if (updated.isEmpty()) {
-            focusDockPackage(packageName)
-            return
-        }
-        dockApps = updated
-        val newIndex = updated.indexOfFirst { it.packageName == packageName }
-        dockAdapter.submitList(updated) {
-            if (newIndex < 0) return@submitList
-            dockRecyclerView.scrollToPosition(newIndex)
-            dockRecyclerView.findViewHolderForAdapterPosition(newIndex)?.itemView?.requestFocus()
-            dockRecyclerView.post {
-                dockRecyclerView.scrollToPosition(newIndex)
-                dockRecyclerView.findViewHolderForAdapterPosition(newIndex)?.itemView?.requestFocus()
-            }
-        }
+        val byPackage = dockApps.associateBy { it.packageName }
+        val updated = app.dockPreferences.getPinnedPackages().mapNotNull { byPackage[it] }
+        if (updated.isNotEmpty()) dockApps = updated
+        submitRows { homeRows.focusPackage(packageName) }
         reorderingLabel?.let { setFocusedLabel(DockReorderController.prompt(it)) }
     }
 
-    private fun focusDockPackage(packageName: String) {
-        val index = dockAdapter.currentList.indexOfFirst { it.packageName == packageName }
-        if (index < 0) return
-        dockRecyclerView.scrollToPosition(index)
-        val focused = dockRecyclerView.findViewHolderForAdapterPosition(index)?.itemView
-        if (focused?.hasFocus() != true) focused?.requestFocus()
-        dockRecyclerView.post {
-            dockRecyclerView.scrollToPosition(index)
-            dockRecyclerView.findViewHolderForAdapterPosition(index)?.itemView?.requestFocus()
-        }
-    }
+    private fun focusDockPackage(packageName: String) = homeRows.focusPackage(packageName)
 
     private fun enterIdleGalleryMode() {
         if (isIdleGalleryMode || isContextMenuOpen || reorderingPackageName != null ||
@@ -1032,7 +1147,7 @@ class HomeActivity : AppCompatActivity() {
         shelfController.clearPendingFocus()
         // A render while stopped must not move focus; the next return to home restores it.
         if (!isHomeWindowVisible()) return
-        if (!focusDockRow(lastDockRowFocus) && dockRecyclerView.getChildAt(0)?.requestFocus() != true) {
+        if (!focusDockRow(lastDockRowFocus) && !homeRows.focusTile(0, 0)) {
             btnAllApps.requestFocus()
         }
     }
@@ -1132,17 +1247,10 @@ class HomeActivity : AppCompatActivity() {
     /** Focuses the dock-row target for [key]; false if the dock isn't loaded or laid out yet (a retry is posted). */
     private fun focusDockRow(key: HomeFocusKey?): Boolean {
         if (!dockLoaded) return false
-        return when (val target = resolveDockRowTarget(dockAdapter.currentList.map { it.packageName }, key)) {
+        return when (val target = resolveDockRowTarget(homeRows.apps.map { it.packageName }, key)) {
             is DockRowTarget.Pill -> pillFor(target.id).requestFocus()
-            is DockRowTarget.Item -> {
-                val view = dockRecyclerView.layoutManager?.findViewByPosition(target.index)
-                if (view?.requestFocus() == true) {
-                    true
-                } else {
-                    dockRecyclerView.scrollToPosition(target.index)
-                    scheduleHomeFocusRetry()
-                    false
-                }
+            is DockRowTarget.Item -> homeRows.focusFlat(target.index).also { focused ->
+                if (!focused) scheduleHomeFocusRetry()
             }
         }
     }
@@ -1151,7 +1259,7 @@ class HomeActivity : AppCompatActivity() {
         if (restoreRetryPosted || restoreRetries >= MAX_FOCUS_RETRIES) return
         restoreRetryPosted = true
         restoreRetries++
-        dockRecyclerView.post {
+        hudContainer.post {
             restoreRetryPosted = false
             attemptHomeFocusRestore()
         }
@@ -1166,9 +1274,8 @@ class HomeActivity : AppCompatActivity() {
         btnAllApps -> HomeFocusKey.Pill(HomeFocusKey.PILL_ALL_APPS)
         btnNextPhoto -> HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO)
         btnSettings -> HomeFocusKey.SettingsGear
-        else -> dockRecyclerView.findContainingItemView(view)?.let { item ->
-            val position = dockRecyclerView.getChildAdapterPosition(item)
-            dockAdapter.currentList.getOrNull(position)?.let { HomeFocusKey.Dock(it.packageName, position) }
+        else -> homeRows.locate(view)?.let { (row, index) ->
+            homeRows.appAt(row, index)?.let { HomeFocusKey.Dock(it.packageName, homeRows.flatIndex(row, index)) }
         } ?: shelfController.focusKeyFor(view) ?: haControls.focusKeyFor(view)
     }
 
@@ -1178,7 +1285,9 @@ class HomeActivity : AppCompatActivity() {
      * is removed, focus moves while stopped or behind a dialog, or our own restore fallbacks.
      */
     private fun onHomeFocusChanged(newFocus: View?) {
-        if (newFocus == null || !isHomeWindowVisible() || isHomeFocusBlocked()) return
+        if (newFocus == null) return
+        homeRows.onTileFocused(newFocus)
+        if (!isHomeWindowVisible() || isHomeFocusBlocked()) return
         val key = focusKeyFor(newFocus) ?: return
         if (focusRestorePending) {
             if (rememberedFocus?.sameItem(key) == true) completeHomeFocusRestore(key)

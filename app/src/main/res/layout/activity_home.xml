@@ -68,6 +68,7 @@
         android:paddingBottom="28dp">
 
         <LinearLayout
+            android:id="@+id/homeTopColumn"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top"
@@ -143,7 +144,7 @@
             <include layout="@layout/home_calendar_panel" />
         </LinearLayout>
 
-        <!-- Bottom Dock Bar: Pinned Apps Row + Minimal Action Pills -->
+        <!-- Bottom Dock: Category Rows of Pinned Apps + Minimal Action Pills -->
         <LinearLayout
             android:id="@+id/dockContainer"
             android:layout_width="match_parent"
@@ -165,23 +166,32 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/dockRecyclerView"
+                <!-- One row of pinned apps per category (HomeRowsController) -->
+                <com.stasisstate.slatetv.ui.RowViewport
+                    android:id="@+id/homeRowsViewport"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:descendantFocusability="afterDescendants"
-                    android:paddingTop="10dp"
-                    android:paddingBottom="8dp" />
+                    android:clipToPadding="false">
+
+                    <LinearLayout
+                        android:id="@+id/homeRows"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical" />
+                </com.stasisstate.slatetv.ui.RowViewport>
 
                 <!-- Compact Action Pills on the Right -->
                 <LinearLayout
                     android:id="@+id/actionPillsContainer"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_gravity="bottom"
                     android:layout_marginStart="16dp"
+                    android:layout_marginBottom="20dp"
                     android:clipChildren="false"
                     android:clipToPadding="false"
                     android:gravity="center_vertical"

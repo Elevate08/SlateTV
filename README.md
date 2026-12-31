@@ -4,7 +4,7 @@
 
 # Slate TV
 
-**Slate TV** (`com.stasisstate.slatetv`) is an ultra-minimal, gallery-first Android TV launcher built by Stasis State. It pairs full-bleed photo backdrops, a quiet clock and caption overlay, a reorderable pinned app dock, and an idle gallery mode with built-in photo, live-TV and Home Assistant connectors—all inside one lightweight Android TV app with zero companion APKs required.
+**Slate TV** (`com.stasisstate.slatetv`) is an ultra-minimal, gallery-first Android TV launcher built by Stasis State. It pairs full-bleed photo backdrops, a quiet clock and caption overlay, reorderable rows of pinned apps sorted by category, and an idle gallery mode with built-in photo, live-TV and Home Assistant connectors—all inside one lightweight Android TV app with zero companion APKs required.
 
 Slate TV is completely free and open source—with zero ads, zero paywalls, and zero locked features. Optional consumable tips (`$1`, `$3`, `$5`, `$10`, `$20`) are available in Settings when installed from Google Play and unlock nothing.
 
@@ -50,14 +50,17 @@ Slate TV ships as a **single self-contained APK / App Bundle**—no companion AP
 
 | Key | Action |
 | :--- | :--- |
-| **D-Pad Left / Right** | Navigate pinned dock apps, Home Shelf cards, header actions, and action pills (`Apps`, `Next`) |
+| **D-Pad Left / Right** | Navigate apps within a category row, Home Shelf cards, header actions, and action pills (`Apps`, `Next`) |
 | **OK / Center** | Launch app, open shelf item or guide, or trigger focused action |
-| **Hold OK** or **Menu** | Context menu (**Move / Reorder** continuous D-Pad sliding, Pin/Unpin, Hide, App Info) |
-| **D-Pad Up** (from Dock) | Focuses the Home Shelf if visible → **Up** again moves to shelf header (`Full Guide` / `Next Shelf`) → **Up** again reaches the Settings gear (top right) → **Up** from the gear enters distraction-free Gallery Mode |
+| **Hold OK** or **Menu** | Context menu (**Move / Reorder** continuous D-Pad sliding, Pin/Unpin, Category, Hide, App Info) |
+| **D-Pad Up / Down** (in the rows) | Move between category rows; rows that don't fit scroll into view |
+| **D-Pad Up** (from the top row) | Focuses the Home Shelf if visible → **Up** again moves to shelf header (`Full Guide` / `Next Shelf`) → **Up** again reaches the Settings gear (top right) → **Up** from the gear enters distraction-free Gallery Mode |
 | **D-Pad Down** (from the gear) | Returns to where you came from |
-| **D-Pad Down** (from Shelf) | Moves from shelf header → shelf cards → bottom app dock |
+| **D-Pad Down** (from Shelf) | Moves from shelf header → shelf cards → app rows |
 | **Any Key** (in Gallery Mode) | Restores dock & HUD immediately |
 | **Media Next** / **Channel Up** | Skips immediately to the next background photo |
+
+**Category rows.** An app's row comes from your own choice, then a built-in list of common TV apps, then its public Google Play page (fetched once and cached; this sends the package name to Google), then what the app declares, else **Other**.
 
 ---
 
