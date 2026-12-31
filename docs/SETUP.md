@@ -12,7 +12,7 @@ Install from Google Play, or sideload over ADB.
 
 ### Enable ADB debugging
 
-1. **Unlock Developer options.** Open **Settings → System → About** (on SHIELD: **Settings → Device Preferences → About**). Select **Build** (labelled **Android TV OS build** on Google TV) 7 times.
+1. **Unlock Developer options.** Open **Settings → System → About** (on SHIELD and older Android TVs: **Settings → Device Preferences → About**). Select **Build** (labelled **Android TV OS build** on Google TV) 7 times.
 2. **Turn on debugging.** In **Settings → System → Developer options**, turn on **USB debugging**, then one of:
    - **Wireless debugging** (Google TV and other newer TVs; Google lists Android 13 or later for TVs). Open it, then select **Pair device with pairing code**. Note the IP, port and code it shows.
    - **Network debugging** (SHIELD and older Android TV). The TV listens on port `5555`.
