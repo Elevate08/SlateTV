@@ -17,6 +17,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.stasisstate.slatetv.R
+import com.stasisstate.slatetv.ui.bindSetupQr
 
 /**
  * Helpers for making Slate TV the Default Home launcher on Android TV, including a
@@ -69,6 +70,11 @@ object DefaultLauncherHelper {
         "--query-flags 65536 -a android.intent.action.MAIN -c android.intent.category.HOME"
 
     internal fun adbTipText(selfPackage: String, currentHomePackage: String?): String = buildString {
+        if (currentHomePackage == HomeSetupGuide.GOOGLE_TV_LAUNCHER) {
+            append("Google TV ignores the Home app setting. Don't turn off Google's launcher or setup apps: ")
+            append("your TV can be left without a working Home screen.")
+            return@buildString
+        }
         append("Connect to your TV over ADB. Set Slate TV as Home and check which launcher will open.\n\n")
         append(adbSetHomeCommand(selfPackage))
         append("\n\n$ADB_RESOLVE_HOME")
@@ -175,6 +181,13 @@ object DefaultLauncherHelper {
 
         root.addView(text("Default Home Launcher", 20f, "#F8FAFC", 6))
         root.addView(text(statusText(status), 14f, "#94A3B8", 14))
+        val qr = activity.layoutInflater.inflate(R.layout.view_setup_qr, root, false)
+        bindSetupQr(qr)
+        (qr.layoutParams as LinearLayout.LayoutParams).apply {
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(14)
+        }
+        root.addView(qr)
 
         val launchError = text("", 14f, "#F8FAFC", 8).apply { visibility = View.GONE }
         root.addView(launchError)

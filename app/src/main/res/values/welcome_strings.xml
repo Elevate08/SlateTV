@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_title">Welcome to Slate TV</string>
+    <string name="welcome_intro">Make it your Home app so the Home button brings you here.</string>
+    <string name="welcome_status_active">Slate TV is your default Home app.</string>
+    <string name="welcome_status_inactive">Slate TV is not your default Home app yet.</string>
+    <string name="welcome_status_overridden">Android selected Slate TV, but Home still opens another launcher.</string>
+    <string name="welcome_status_google_tv">Google TV ignores the Home app setting.</string>
+    <string name="welcome_steps_google_tv">• The Home button will keep opening Google\'s launcher.\n• Open Slate TV from your apps whenever you want it.\n• Don\'t turn off Google\'s launcher or setup apps over ADB. Your TV can be left without a working Home screen.</string>
+    <string name="welcome_steps_shield">1. Select \"Set as default Home\", pick Slate TV, then confirm.\n2. Press Home to check.\n3. Used an Accessibility launcher? Turn it off in Settings → Device Preferences → Accessibility.\n4. Still opening Android TV Home? Finish over ADB with the guide.</string>
+    <string name="welcome_steps_other">1. Select \"Set as default Home\", pick Slate TV, then confirm.\n2. Press Home to check.\n3. Still opening another launcher? Finish over ADB with the guide.</string>
+    <string name="welcome_status_unchanged">Home hasn\'t changed. Try \"Open Home settings\", or follow the guide.</string>
+    <string name="welcome_steps_overridden">• Choosing Slate TV again won\'t help on this TV.\n• Finish over ADB: scan the code for the steps.</string>
+    <string name="welcome_set_default">Set as default Home</string>
+    <string name="welcome_open_settings">Open Home settings</string>
+    <string name="welcome_skip">Skip for now</string>
+    <string name="welcome_done">Done</string>
+    <string name="welcome_later">Come back any time: Settings → Apps &amp; System → Home Setup Guide.</string>
+    <string name="welcome_no_picker">This TV could not open Home settings. Follow the guide instead.</string>
+    <string name="welcome_settings_row">Home Setup Guide</string>
+    <string name="welcome_settings_row_subtitle">Show the welcome screen with setup steps</string>
+    <string name="setup_guide_scan">Full guide: scan with your phone</string>
+    <string name="setup_guide_qr_description">QR code for the Slate TV setup guide</string>
+</resources>
