@@ -63,6 +63,7 @@ class SlateApplication : Application() {
             overrides = SharedPrefsDockStorage(this),
             cache = SharedPrefsDockStorage(this, "slate_category_cache"),
             fetch = PlayStoreCategoryClient(sharedHttpClient)::fetch,
+            enabled = { launcherPreferences.load().playCategoryLookup },
         )
         // One-time cleanup of the removed Jellyfin server Live TV source (credentials, key alias, cached logos).
         appScope.launch(Dispatchers.IO) {

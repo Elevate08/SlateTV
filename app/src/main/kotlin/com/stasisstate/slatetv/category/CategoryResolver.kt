@@ -21,6 +21,7 @@ sealed interface CategoryFetch {
  * Picks an app's home row: the user's choice, then the built-in list, then a cached Play Store
  * answer, then what the system declares, then [AppCategory.OTHER]. [fetch] is only called from
  * [lookup], never from [categoryOf], so drawing home does not wait on the network.
+ * Nothing is fetched while [enabled] is false.
  */
 class CategoryResolver(
     private val overrides: DockStorage,
@@ -28,6 +29,7 @@ class CategoryResolver(
     private val fetch: suspend (String) -> CategoryFetch,
     private val clock: () -> Long = System::currentTimeMillis,
     private val builtIn: Map<String, AppCategory> = BUILT_IN_CATEGORIES,
+    private val enabled: () -> Boolean = { true },
 ) {
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
 
@@ -50,6 +52,7 @@ class CategoryResolver(
     }
 
     fun needsLookup(packageName: String): Boolean {
+        if (!enabled()) return false
         if (packageName in builtIn || overrideFor(packageName) != null || packageName in inFlight) return false
         if ((unreachableUntil[packageName] ?: 0L) > clock()) return false
         return cached(packageName) == null

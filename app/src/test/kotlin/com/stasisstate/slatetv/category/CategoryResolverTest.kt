@@ -3,6 +3,11 @@ package com.stasisstate.slatetv.category
 import android.content.pm.ApplicationInfo
 import com.stasisstate.slatetv.apps.DockStorage
 import com.stasisstate.slatetv.apps.categoryFromSystem
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,6 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CategoryResolverTest {
     private class MemoryStorage : DockStorage {
         val strings = mutableMapOf<String, String>()
@@ -25,13 +31,45 @@ class CategoryResolverTest {
     private var answer: CategoryFetch = CategoryFetch.Found(AppCategory.SPORTS)
     private val asked = mutableListOf<String>()
 
+    private var enabled = true
+    private var pending: CompletableDeferred<CategoryFetch>? = null
+
     private fun resolver() = CategoryResolver(
         overrides,
         cache,
-        fetch = { asked += it; answer },
+        fetch = { asked += it; pending?.await() ?: answer },
         clock = { now },
         builtIn = mapOf("known" to AppCategory.MUSIC),
+        enabled = { enabled },
     )
+
+    @Test
+    fun turnedOffNothingIsAskedButSavedAnswersStillApply() = runTest {
+        val resolver = resolver()
+        resolver.lookup("cached")
+        enabled = false
+        assertFalse(resolver.needsLookup("app"))
+        assertFalse(resolver.lookup("app"))
+        assertEquals(listOf("cached"), asked)
+        assertEquals(AppCategory.SPORTS, resolver.categoryOf("cached", null))
+        assertEquals(AppCategory.MUSIC, resolver.categoryOf("known", null))
+        assertEquals(AppCategory.GAMES, resolver.categoryOf("app", AppCategory.GAMES))
+
+        enabled = true
+        assertTrue(resolver.lookup("app"))
+        assertEquals(listOf("cached", "app"), asked)
+    }
+
+    @Test
+    fun aCancelledLookupLeavesNothingBehind() = runTest {
+        val resolver = resolver()
+        pending = CompletableDeferred()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { resolver.lookup("app") }
+        assertEquals(listOf("app"), asked)
+        job.cancelAndJoin()
+        assertNull(cache.strings["app"])
+        assertTrue(resolver.needsLookup("app"))
+    }
 
     @Test
     fun overrideBeatsBuiltInBeatsCacheBeatsSystemBeatsOther() = runTest {

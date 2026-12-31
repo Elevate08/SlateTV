@@ -60,7 +60,7 @@ Slate TV ships as a **single self-contained APK / App Bundle**—no companion AP
 | **Any Key** (in Gallery Mode) | Restores dock & HUD immediately |
 | **Media Next** / **Channel Up** | Skips immediately to the next background photo |
 
-**Category rows.** An app's row comes from your own choice, then a built-in list of common TV apps, then its public Google Play page (fetched once and cached; this sends the package name to Google), then what the app declares, else **Other**.
+**Category rows.** An app's row comes from your own choice, then a built-in list of common TV apps, then its public Google Play page (fetched once and cached; this sends the package name to Google; turn it off in Settings → Google Play Category Lookup), then what the app declares, else **Other**.
 
 ---
 
