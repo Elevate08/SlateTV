@@ -98,7 +98,7 @@ internal class AppChannelArtwork(
     suspend fun load(program: AppProgramRow): String? {
         val candidates = listOfNotNull(program.posterUri, program.thumbnailUri).mapNotNull { raw ->
             val uri = raw.trim().takeIf { it.length in 1..2048 && it.none(Char::isISOControl) } ?: return@mapNotNull null
-            uri.takeIf { it.startsWith("content://") }?.let(::downsizedJellyfinArtworkUri) ?: appChannelWebArtwork(uri)
+            uri.takeIf { it.startsWith("content://") } ?: appChannelWebArtwork(uri)
         }.distinct()
         val contentUris = candidates.takeWhile { it.startsWith("content://") }
         val webFallback = candidates.getOrNull(contentUris.size)
@@ -183,29 +183,4 @@ internal fun appProgramCard(channel: AppChannel, row: AppProgramRow, artwork: St
         launchPackageName = row.ownerPackage,
         launchExtras = mapOf(idExtra to row.id, EXTRA_APP_CHANNEL_PACKAGE to row.ownerPackage),
     )
-}
-
-internal const val JELLYFIN_IMAGE_PROVIDER_AUTHORITY = "org.jellyfin.androidtv.integration.provider.ImageProvider"
-private const val JELLYFIN_ARTWORK_MAX_WIDTH = "400"
-
-/**
- * Jellyfin for Android TV publishes full-size posters through its ImageProvider (`?src=<server image URL>`), ~3 MB and
- * ~3 s each, which exceeds the artwork size cap and budget. Its server image API accepts `maxWidth`/`quality`, so ask the
- * same provider for the same server image at card size (~120 KB, ~0.1–0.5 s). Any other URI is returned unchanged.
- */
-internal fun downsizedJellyfinArtworkUri(raw: String): String {
-    val uri = runCatching { java.net.URI(raw) }.getOrNull() ?: return raw
-    if (uri.scheme != "content" || uri.rawAuthority != JELLYFIN_IMAGE_PROVIDER_AUTHORITY) return raw
-    val params = uri.rawQuery?.split('&').orEmpty()
-    val srcIndex = params.indexOfFirst { it.startsWith("src=") }.takeIf { it >= 0 } ?: return raw
-    val src = runCatching { java.net.URLDecoder.decode(params[srcIndex].removePrefix("src="), "UTF-8") }.getOrNull()
-        ?.toHttpUrlOrNull() ?: return raw
-    if (!src.encodedPath.contains("/Items/") || !src.encodedPath.contains("/Images/")) return raw
-    if (src.queryParameter("maxWidth") != null || src.queryParameter("fillWidth") != null) return raw
-    val sized = src.newBuilder()
-        .addQueryParameter("maxWidth", JELLYFIN_ARTWORK_MAX_WIDTH)
-        .addQueryParameter("quality", "80")
-        .build().toString()
-    val rebuilt = params.toMutableList().apply { this[srcIndex] = "src=" + java.net.URLEncoder.encode(sized, "UTF-8") }
-    return "content://$JELLYFIN_IMAGE_PROVIDER_AUTHORITY?" + rebuilt.joinToString("&")
 }

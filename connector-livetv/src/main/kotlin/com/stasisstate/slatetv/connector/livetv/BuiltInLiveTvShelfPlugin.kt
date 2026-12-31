@@ -17,7 +17,7 @@ import java.time.Instant
 
 /**
  * Live TV & Guide shelf running in-process inside the host app. Channels come only from Android TV System
- * Live Channels (no login). Jellyfin content is surfaced separately, with no sign-in, through App Channels.
+ * Live Channels (no login).
  */
 class BuiltInLiveTvShelfPlugin(private val context: Context) : ShelfPlugin {
     private val appContext = context.applicationContext ?: context

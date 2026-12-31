@@ -331,7 +331,7 @@ class WallpaperManager(
     private fun restartRotationLoop() {
         rotationJob?.cancel()
         val intervalSec = currentSettings.rotationIntervalSeconds
-        if (intervalSec <= 0 || !isForeground) return
+        if (intervalSec <= 0 || !isForeground || currentSettings.isWallpaperFixed) return
         rotationJob = scope.launch {
             while (isActive) {
                 delay(intervalSec * 1_000L)

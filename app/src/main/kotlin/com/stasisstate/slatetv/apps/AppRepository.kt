@@ -5,7 +5,13 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import com.stasisstate.slatetv.category.AppCategory
+import com.stasisstate.slatetv.ui.SQUARE_TILE_DP
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -75,9 +81,28 @@ class AppRepository(private val context: Context) {
             launchIntent = launchIntent,
             banner = banner,
             icon = icon,
+            squareIcon = icon?.let { runCatching { fillSquare(it) }.getOrNull() } ?: icon,
             isLeanback = isLeanback,
             systemCategory = declaredCategory(activityInfo.applicationInfo),
         )
+    }
+
+    /**
+     * Draws an adaptive icon's layers edge to edge, in place of the device's mask (often a circle).
+     * Other icons are returned as they are.
+     */
+    private fun fillSquare(icon: Drawable): Drawable {
+        if (icon !is AdaptiveIconDrawable) return icon
+        val side = (SQUARE_TILE_DP * context.resources.displayMetrics.density).toInt()
+        // Layers are drawn on a 108-unit canvas of which the middle 72 are meant to be seen.
+        val bleed = side / 4
+        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        listOfNotNull(icon.background, icon.foreground).forEach {
+            it.setBounds(-bleed, -bleed, side + bleed, side + bleed)
+            it.draw(canvas)
+        }
+        return BitmapDrawable(context.resources, bitmap)
     }
 
     private fun declaredCategory(info: ApplicationInfo?): AppCategory? {

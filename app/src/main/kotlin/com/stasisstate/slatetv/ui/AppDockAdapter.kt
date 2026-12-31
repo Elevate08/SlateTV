@@ -12,6 +12,7 @@ import com.stasisstate.slatetv.R
 import com.stasisstate.slatetv.apps.AppInfo
 
 class AppDockAdapter(
+    squareIcons: Boolean,
     private val onAppClick: (AppInfo) -> Unit,
     private val onAppLongClick: (AppInfo) -> Unit,
     private val onAppFocused: (AppInfo) -> Unit,
@@ -19,6 +20,13 @@ class AppDockAdapter(
 
     private val items = mutableListOf<AppInfo>()
     private var reorderingPackage: String? = null
+
+    var squareIcons: Boolean = squareIcons
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyDataSetChanged()
+        }
 
     val currentList: List<AppInfo>
         get() = items.toList()
@@ -66,10 +74,14 @@ class AppDockAdapter(
         return index.takeIf { it >= 0 }
     }
 
+    /** The view type is the tile shape, so a shape change never reuses a tile of the old size. */
+    override fun getItemViewType(position: Int): Int = if (squareIcons) VIEW_SQUARE else VIEW_BANNER
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DockViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_dock_app, parent, false)
-        view.findViewById<View>(R.id.appTileContent).clipToRoundedRect(TILE_CONTENT_RADIUS_DP)
+        if (viewType == VIEW_SQUARE) view.sizeAsSquareTile()
+        view.clipToRoundedRect(TILE_CORNER_RADIUS_DP)
         view.findViewById<View>(R.id.appIconImage).clipToRoundedRect(TILE_ICON_RADIUS_DP)
         return DockViewHolder(view)
     }
@@ -89,8 +101,10 @@ class AppDockAdapter(
 
         fun bind(app: AppInfo) {
             val reordering = reorderingPackage != null && app.packageName == reorderingPackage
-            if (app.banner != null) {
-                bannerImage.setImageDrawable(app.banner)
+            val art = if (itemViewType == VIEW_SQUARE) app.squareIcon else app.banner
+            itemView.contentDescription = app.label
+            if (art != null) {
+                bannerImage.setImageDrawable(art)
                 bannerImage.visibility = View.VISIBLE
                 fallbackContainer.visibility = View.GONE
             } else {
@@ -140,5 +154,10 @@ class AppDockAdapter(
             }
             applyChrome(itemView, itemView.hasFocus())
         }
+    }
+
+    private companion object {
+        const val VIEW_BANNER = 0
+        const val VIEW_SQUARE = 1
     }
 }

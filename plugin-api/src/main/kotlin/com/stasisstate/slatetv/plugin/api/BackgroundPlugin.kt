@@ -49,8 +49,7 @@ data class BackgroundMedia(
 }
 
 /**
- * Unified interface implemented by built-in background providers (Ambient Slate, Local Photos,
- * Immich).
+ * Unified interface implemented by built-in background providers.
  */
 interface BackgroundPlugin {
     val metadata: PluginMetadata

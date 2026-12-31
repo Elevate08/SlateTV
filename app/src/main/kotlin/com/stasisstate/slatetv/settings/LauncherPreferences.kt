@@ -18,7 +18,14 @@ data class LauncherSettings(
     val showSideloadedApps: Boolean = false,
     val showCalendarEvents: Boolean = false,
     val playCategoryLookup: Boolean = true,
+    val wallpaperId: String = "",           // Slate Collection image to keep on screen; "" cycles all
+    val squareIcons: Boolean = false,       // small square tiles instead of banner rectangles
 ) {
+    /** True when one built-in wallpaper is pinned, so there is nothing to rotate to. */
+    val isWallpaperFixed: Boolean
+        get() = activePluginId == SlateCollectionPlugin.PLUGIN_ID &&
+            SlateCollectionPlugin.WALLPAPERS.any { it.id == wallpaperId }
+
     val rotationIntervalLabel: String
         get() = when (rotationIntervalSeconds) {
             0 -> "Manual only"
@@ -53,6 +60,8 @@ class LauncherPreferences(
         if (!prefs.contains(KEY_ACTIVE_PLUGIN)) {
             val fresh = runCatching(isFreshInstall).getOrDefault(false)
             prefs.edit().putString(KEY_ACTIVE_PLUGIN, initialActivePluginId(fresh)).apply()
+        } else if (isRemovedPluginId(prefs.getString(KEY_ACTIVE_PLUGIN, null))) {
+            prefs.edit().putString(KEY_ACTIVE_PLUGIN, SlateCollectionPlugin.PLUGIN_ID).apply()
         }
     }
 
@@ -70,6 +79,8 @@ class LauncherPreferences(
         showSideloadedApps = prefs.getBoolean(KEY_SHOW_SIDELOADED, false),
         showCalendarEvents = prefs.getBoolean(KEY_SHOW_CALENDAR_EVENTS, false),
         playCategoryLookup = prefs.getBoolean(KEY_PLAY_CATEGORY_LOOKUP, true),
+        wallpaperId = prefs.getString(KEY_WALLPAPER, "").orEmpty(),
+        squareIcons = prefs.getBoolean(KEY_SQUARE_ICONS, false),
     )
 
     fun update(transform: (LauncherSettings) -> LauncherSettings): LauncherSettings {
@@ -92,6 +103,8 @@ class LauncherPreferences(
             .putBoolean(KEY_SHOW_SIDELOADED, settings.showSideloadedApps)
             .putBoolean(KEY_SHOW_CALENDAR_EVENTS, settings.showCalendarEvents)
             .putBoolean(KEY_PLAY_CATEGORY_LOOKUP, settings.playCategoryLookup)
+            .putString(KEY_WALLPAPER, settings.wallpaperId)
+            .putBoolean(KEY_SQUARE_ICONS, settings.squareIcons)
             .apply()
     }
 
@@ -108,10 +121,16 @@ class LauncherPreferences(
         private const val KEY_SHOW_SIDELOADED = "show_sideloaded_apps"
         private const val KEY_SHOW_CALENDAR_EVENTS = "show_calendar_events"
         private const val KEY_PLAY_CATEGORY_LOOKUP = "play_category_lookup"
+        private const val KEY_WALLPAPER = "wallpaper_id"
+        private const val KEY_SQUARE_ICONS = "square_icons"
 
         /** Background source written the first time preferences are opened on this device. */
         internal fun initialActivePluginId(isFreshInstall: Boolean): String =
             if (isFreshInstall) SlateCollectionPlugin.PLUGIN_ID else AmbientSlatePlugin.PLUGIN_ID
+
+        /** The removed photo-server source, under its built-in and older companion-app IDs. */
+        internal fun isRemovedPluginId(id: String?): Boolean =
+            id == "immich" || id?.contains("com.stasisstate.slatetv.plugin.immich") == true
 
         /** True when this app has never been updated in place (install time equals last update time). */
         private fun detectFreshInstall(context: Context): Boolean {

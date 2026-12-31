@@ -4,7 +4,7 @@
 
 # Slate TV
 
-**Slate TV** (`com.stasisstate.slatetv`) is an ultra-minimal, gallery-first Android TV launcher built by Stasis State. It pairs full-bleed photo backdrops, a quiet clock and caption overlay, reorderable rows of pinned apps sorted by category, and an idle gallery mode with built-in photo, live-TV and Home Assistant connectors—all inside one lightweight Android TV app with zero companion APKs required.
+**Slate TV** (`com.stasisstate.slatetv`) is an ultra-minimal, gallery-first Android TV launcher built by Stasis State. It pairs full-bleed photo backdrops, a quiet clock and caption overlay, reorderable rows of pinned apps sorted by category, and an idle gallery mode with built-in wallpapers, local photos, live-TV and Home Assistant connectors—all inside one lightweight Android TV app with zero companion APKs required.
 
 Slate TV is completely free and open source—with zero ads, zero paywalls, and zero locked features. Optional consumable tips (`$1`, `$3`, `$5`, `$10`, `$20`) are available in Settings when installed from Google Play and unlock nothing.
 
@@ -29,8 +29,7 @@ Slate TV ships as a **single self-contained APK / App Bundle**—no companion AP
 | Module | Role |
 | :--- | :--- |
 | **`:app`** | Core Android TV launcher host (`com.stasisstate.slatetv`) bundling built-in Ambient Slate, Local Photos, and the in-process connectors |
-| **`:connector-immich`** | In-process photo-server background connector (mDNS discovery, direct sign-in with automatic `:2283`/scheme detection, firewall-friendly QR phone pairing via an Immich shared album, TOFU SHA-256 TLS pinning) |
-| **`:connector-livetv`** | In-process Live TV & EPG guide shelf connector. Channels come only from Android TV System Live Channels via `READ_TV_LISTINGS` (no sign-in). Also hosts App Channels, which shows installed apps' home-screen rows; Jellyfin rows appear there with no Jellyfin sign-in |
+| **`:connector-livetv`** | In-process Live TV & EPG guide shelf connector. Channels come only from Android TV System Live Channels via `READ_TV_LISTINGS` (no sign-in). Also hosts App Channels, which shows installed apps' home-screen rows |
 | **`:connector-homeassistant`** | In-process Home Assistant connector: home-screen light/switch/scene controls and doorbell alerts with a live camera card and D-pad quick replies (long-lived access token, WebSocket live updates) |
 | **`:plugin-api`** | Clean Kotlin interfaces (`BackgroundPlugin`, `ShelfPlugin`) shared by the built-in connectors |
 
@@ -42,7 +41,7 @@ Slate TV ships as a **single self-contained APK / App Bundle**—no companion AP
 2. **HDMI-CEC & HDR Wake Hardening:** Handles display configuration changes (`colorMode`, `screenSize`, `smallestScreenSize`, `screenLayout`, `orientation`, `uiMode`, `density`) in place so HDMI-CEC wakes and SDR/HDR mode handshakes do not recreate the Activity or flash black.
 3. **Zero `SurfaceView` / Video Wallpapers:** Uses hardware-accelerated double-buffered `ImageView` crossfades over an opaque `#0A0D12` window background, releasing outgoing drawables cleanly after transitions.
 4. **Instant Disk Hydration & Wake Backoff:** Persists the last displayed photo per plugin in an atomic bounded LRU disk cache (`<= 48 MB`, 16 MB streaming cap, panorama pixel ceiling) and recovers smoothly on wake via `onLinkPropertiesChanged` + bounded backoff retries.
-5. **Hardened Network Boundaries:** Trust-on-first-use (TOFU) SHA-256 certificate pinning (zero trust-all `X509TrustManager`), Android Keystore AES-256-GCM secret encryption, origin-bound redirect header stripping, HTTP 303 body-header stripping, and strict launch URI allowlists.
+5. **Hardened Network Boundaries:** Strict system TLS verification (no trust-all `X509TrustManager`), Android Keystore AES-256-GCM token encryption, origin-bound redirect header stripping, HTTP 303 body-header stripping, and strict launch URI allowlists.
 
 ---
 

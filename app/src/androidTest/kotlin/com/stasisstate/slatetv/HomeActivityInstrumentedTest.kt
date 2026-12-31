@@ -5,10 +5,10 @@ import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.stasisstate.slatetv.connector.immich.BuiltInImmichPlugin
 import com.stasisstate.slatetv.ui.HomeActivity
 import com.stasisstate.slatetv.wallpaper.plugins.AmbientSlatePlugin
 import com.stasisstate.slatetv.wallpaper.plugins.LocalFolderPlugin
+import com.stasisstate.slatetv.wallpaper.plugins.SlateCollectionPlugin
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -97,6 +97,6 @@ class HomeActivityInstrumentedTest {
 
         assertTrue(AmbientSlatePlugin.PLUGIN_ID in ids)
         assertTrue(LocalFolderPlugin.PLUGIN_ID in ids)
-        assertTrue(BuiltInImmichPlugin.PLUGIN_ID in ids)
+        assertTrue(SlateCollectionPlugin.PLUGIN_ID in ids)
     }
 }

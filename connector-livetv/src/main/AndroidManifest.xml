@@ -3,7 +3,6 @@
     <queries>
         <package android:name="com.google.android.tv" />
         <package android:name="com.android.tv" />
-        <package android:name="org.jellyfin.androidtv" />
         <intent>
             <action android:name="android.media.tv.TvInputService" />
         </intent>
