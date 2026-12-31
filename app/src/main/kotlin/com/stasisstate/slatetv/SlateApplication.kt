@@ -4,6 +4,9 @@ import android.app.Application
 import android.util.Log
 import com.stasisstate.slatetv.apps.AppRepository
 import com.stasisstate.slatetv.apps.DockPreferences
+import com.stasisstate.slatetv.apps.SharedPrefsDockStorage
+import com.stasisstate.slatetv.category.CategoryResolver
+import com.stasisstate.slatetv.category.PlayStoreCategoryClient
 import com.stasisstate.slatetv.connector.homeassistant.HomeAssistantRuntime
 import com.stasisstate.slatetv.connector.immich.BuiltInImmichPlugin
 import com.stasisstate.slatetv.settings.LauncherPreferences
@@ -38,6 +41,8 @@ class SlateApplication : Application() {
         private set
     lateinit var appRepository: AppRepository
         private set
+    lateinit var categoryResolver: CategoryResolver
+        private set
     lateinit var pluginRegistry: PluginRegistry
         private set
     lateinit var diskCache: WallpaperDiskCache
@@ -54,6 +59,11 @@ class SlateApplication : Application() {
         launcherPreferences = LauncherPreferences(this)
         dockPreferences = DockPreferences(this)
         appRepository = AppRepository(this)
+        categoryResolver = CategoryResolver(
+            overrides = SharedPrefsDockStorage(this),
+            cache = SharedPrefsDockStorage(this, "slate_category_cache"),
+            fetch = PlayStoreCategoryClient(sharedHttpClient)::fetch,
+        )
         // One-time cleanup of the removed Jellyfin server Live TV source (credentials, key alias, cached logos).
         appScope.launch(Dispatchers.IO) {
             runCatching { com.stasisstate.slatetv.connector.livetv.LiveTvConfigStore(this@SlateApplication).migrateLegacyState() }

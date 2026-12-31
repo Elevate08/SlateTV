@@ -61,14 +61,18 @@ Slate TV is an **Android TV-only** app (`android.software.leanback` required), s
 - **Ads** — No.
 - **Target audience** — 18 and over (not designed for children; "Appeals to children": No).
 - **Government, financial, health, and news apps** — No.
-- **Data safety** — Declare **Financial info → Purchase history** only. Mark it **collected**, **not shared**, **optional** (only users who voluntarily tip create an order), purpose **App functionality**, **encrypted in transit** (Google Play Billing uses HTTPS). Nothing else is collected by Stasis State LLC (no analytics, ads, crash SDKs, or installed-app inventory transmission). Optional user-configured connectors (self-hosted photo servers and Home Assistant) encrypt any user-supplied API keys on-device with Android Keystore and send requests directly to the user's chosen server only—never to Stasis State LLC. On-device TV listings (`READ_TV_LISTINGS`) are read locally and never leave the device. Deletion inquiries: `privacy@stasisstate.com` (order records are managed by Google Play).
+- **Data safety** — Declare two data types. Data is **encrypted in transit** for both (HTTPS).
+  - **Financial info → Purchase history**: **collected**, **not shared**, **optional** (only users who voluntarily tip create an order), purpose **App functionality**.
+  - **App activity → Installed apps**: **collected** and **shared**, **not** processed ephemerally, **required** (there is no setting to turn it off), purpose **App functionality**. Home category rows ask the public Google Play Store page for the category of pinned apps that aren't in the built-in list, one package name per request, with no account, cookie or device identifier. Stasis State LLC receives nothing. "Shared" is the cautious reading: Google is a third party here, not our service provider ([Google's Data safety definitions](https://support.google.com/googleplay/android-developer/answer/10787469)).
+
+  Nothing else is collected (no analytics, ads or crash SDKs). Optional user-configured connectors (self-hosted photo servers and Home Assistant) encrypt any user-supplied API keys on-device with Android Keystore and send requests directly to the user's chosen server only—never to Stasis State LLC. On-device TV listings (`READ_TV_LISTINGS`) are read locally and never leave the device. Deletion inquiries: `privacy@stasisstate.com` (order records are managed by Google Play).
 - **IARC content rating** — Choose **Utility, Productivity, Communication, or Other**. Answer **No** for violence, sexual content, strong language, controlled substances, gambling, user interaction, and sharing personal information. Answer **Yes** to digital purchases (optional Tip Jar) and **No** to randomized purchases.
 
 ## Broad package visibility (`QUERY_ALL_PACKAGES`)
 
-Submit the `QUERY_ALL_PACKAGES` declaration if Play Console prompts for it (≤ 500 chars; 414 chars below):
+Submit the `QUERY_ALL_PACKAGES` declaration if Play Console prompts for it (≤ 500 chars; 451 chars below):
 
-> Slate TV is an Android TV Home Launcher (CATEGORY_HOME). QUERY_ALL_PACKAGES is required for its core purpose: discovering installed TV and optional sideloaded apps so users can browse all installed apps in the All Apps drawer, pin, unpin, reorder, or hide apps on the Home dock, open App Info, and launch any installed app from the Home screen. Installed app data stays strictly on-device and is never transmitted.
+> Slate TV is an Android TV Home Launcher (CATEGORY_HOME). QUERY_ALL_PACKAGES is required for its core purpose: discovering installed TV and sideloaded apps so users can browse them in All Apps, pin, reorder, hide, open App Info and launch them from Home. The list is processed on-device. Only to sort Home into category rows, the package name of a pinned app may be sent to its public Google Play page to read its category. Nothing goes to our servers.
 
 ## Foreground service (`FOREGROUND_SERVICE_SPECIAL_USE`)
 

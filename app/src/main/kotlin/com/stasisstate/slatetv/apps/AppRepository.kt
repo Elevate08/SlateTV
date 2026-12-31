@@ -2,8 +2,10 @@ package com.stasisstate.slatetv.apps
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import com.stasisstate.slatetv.category.AppCategory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -74,13 +76,35 @@ class AppRepository(private val context: Context) {
             banner = banner,
             icon = icon,
             isLeanback = isLeanback,
+            systemCategory = declaredCategory(activityInfo.applicationInfo),
         )
+    }
+
+    private fun declaredCategory(info: ApplicationInfo?): AppCategory? {
+        if (info == null) return null
+        @Suppress("DEPRECATION")
+        val flaggedGame = info.flags and ApplicationInfo.FLAG_IS_GAME != 0
+        return categoryFromSystem(info.category, flaggedGame)
     }
 
     fun isSlateDefaultHome(): Boolean {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val resolved = runCatching { pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) }.getOrNull()
         return resolved?.activityInfo?.packageName == selfPackage
+    }
+}
+
+/** Maps [ApplicationInfo.category]; TV apps mostly leave it unset. */
+internal fun categoryFromSystem(category: Int, isGame: Boolean): AppCategory? = when {
+    isGame || category == ApplicationInfo.CATEGORY_GAME -> AppCategory.GAMES
+    else -> when (category) {
+        ApplicationInfo.CATEGORY_VIDEO -> AppCategory.VIDEO
+        ApplicationInfo.CATEGORY_AUDIO -> AppCategory.MUSIC
+        ApplicationInfo.CATEGORY_IMAGE -> AppCategory.PHOTOS
+        ApplicationInfo.CATEGORY_NEWS -> AppCategory.NEWS
+        ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.LIFESTYLE
+        ApplicationInfo.CATEGORY_MAPS, ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppCategory.TOOLS
+        else -> null
     }
 }
 
