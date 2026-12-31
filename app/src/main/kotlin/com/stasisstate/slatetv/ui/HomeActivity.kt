@@ -83,7 +83,6 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var homeClock: TextClock
     private lateinit var focusedLabelText: TextView
     private lateinit var homeRows: HomeRowsController
-    private lateinit var btnAllApps: ImageButton
     private lateinit var btnNextPhoto: ImageButton
     private lateinit var btnSettings: ImageButton
 
@@ -437,11 +436,11 @@ class HomeActivity : AppCompatActivity() {
     /** D-pad inside the category rows and between them and the pills. */
     private fun handleRowKey(event: KeyEvent): Boolean {
         if (allAppsController.isVisible || settingsController.isVisible) return false
-        if (btnAllApps.hasFocus() || btnNextPhoto.hasFocus()) {
-            return when {
-                // Nothing is below the pills; focus search would pick a row that is scrolled away.
-                event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> true
-                event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT && btnAllApps.hasFocus() -> homeRows.focusLastTile()
+        if (btnNextPhoto.hasFocus()) {
+            return when (event.keyCode) {
+                // The pill is on the bottom line, and with no rows it is where focus rests.
+                KeyEvent.KEYCODE_DPAD_DOWN -> onDownFromLastRow(event)
+                KeyEvent.KEYCODE_DPAD_LEFT -> homeRows.focusLastTile()
                 else -> false
             }
         }
@@ -454,16 +453,25 @@ class HomeActivity : AppCompatActivity() {
                 homeRows.focusTileWhenReady(move.row, move.index)
                 true
             }
-            RowMove.Pills -> btnAllApps.requestFocus()
+            RowMove.Pills -> btnNextPhoto.requestFocus()
             RowMove.Stay -> true
             // A held Up stops at the top row instead of running on to the gear and Gallery Mode.
             RowMove.ExitUp -> event.repeatCount > 0
-            RowMove.LastRowDown -> onDownFromLastRow()
+            RowMove.LastRowDown -> onDownFromLastRow(event)
         }
     }
 
-    /** Down below the bottom row does nothing yet; this is the place to hang an action on it. */
-    private fun onDownFromLastRow(): Boolean = true
+    /** Down below the bottom row opens All Apps; a held Down stops at the bottom row instead. */
+    private fun onDownFromLastRow(event: KeyEvent): Boolean {
+        if (event.repeatCount == 0 && reorderingPackageName == null) openAllApps()
+        return true
+    }
+
+    private fun openAllApps() {
+        shelfController.clearPendingFocus()
+        hudContainer.visibility = View.INVISIBLE
+        allAppsController.open()
+    }
 
     private fun registerBackHandler() {
         onBackPressedDispatcher.addCallback(
@@ -502,7 +510,6 @@ class HomeActivity : AppCompatActivity() {
         homeClock = findViewById(R.id.homeClock)
         calendarPanel = HomeCalendarPanel(findViewById(R.id.homeCalendarPanel))
         focusedLabelText = findViewById(R.id.focusedLabelText)
-        btnAllApps = findViewById(R.id.btnAllApps)
         btnNextPhoto = findViewById(R.id.btnNextPhoto)
         btnSettings = findViewById(R.id.btnSettings)
     }
@@ -598,11 +605,6 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun setupActionPills() {
-        configurePill(btnAllApps, "All Apps") {
-            shelfController.clearPendingFocus()
-            hudContainer.visibility = View.INVISIBLE
-            allAppsController.open()
-        }
         configurePill(btnNextPhoto, "Next Photo") {
             app.wallpaperManager.requestNext(forceFresh = true)
         }
@@ -1164,7 +1166,7 @@ class HomeActivity : AppCompatActivity() {
         // A render while stopped must not move focus; the next return to home restores it.
         if (!isHomeWindowVisible()) return
         if (!focusDockRow(lastDockRowFocus) && !homeRows.focusTile(0, 0)) {
-            btnAllApps.requestFocus()
+            btnNextPhoto.requestFocus()
         }
     }
 
@@ -1264,7 +1266,7 @@ class HomeActivity : AppCompatActivity() {
     private fun focusDockRow(key: HomeFocusKey?): Boolean {
         if (!dockLoaded) return false
         return when (val target = resolveDockRowTarget(homeRows.apps.map { it.packageName }, key)) {
-            is DockRowTarget.Pill -> pillFor(target.id).requestFocus()
+            is DockRowTarget.Pill -> btnNextPhoto.requestFocus()
             is DockRowTarget.Item -> homeRows.focusFlat(target.index).also { focused ->
                 if (!focused) scheduleHomeFocusRetry()
             }
@@ -1281,13 +1283,7 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    private fun pillFor(id: String): View = when (id) {
-        HomeFocusKey.PILL_NEXT_PHOTO -> btnNextPhoto
-        else -> btnAllApps
-    }
-
     private fun focusKeyFor(view: View): HomeFocusKey? = when (view) {
-        btnAllApps -> HomeFocusKey.Pill(HomeFocusKey.PILL_ALL_APPS)
         btnNextPhoto -> HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO)
         btnSettings -> HomeFocusKey.SettingsGear
         else -> homeRows.locate(view)?.let { (row, index) ->

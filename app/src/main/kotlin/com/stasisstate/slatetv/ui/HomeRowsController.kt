@@ -26,7 +26,7 @@ internal class HomeRowsController(
     }
 
     private val rows = mutableListOf<Row>()
-    /** The row the user was last in; where Left from the pills returns. */
+    /** The row the user was last in; where Left from the pill returns. */
     private var lastRow = 0
 
     /** All tiles top to bottom, left to right: the order [HomeFocusKey.Dock.index] counts in. */
@@ -74,10 +74,14 @@ internal class HomeRowsController(
             count,
             rows.size,
         )
-        // Arrows on the edge rows say there is more to scroll to.
+        // Arrows on the edge rows say there is more to scroll to; the bottom one, what Down opens.
         rows.forEachIndexed { i, row ->
             val more = (if (i == first && i > 0) "  ▲" else "") +
-                (if (i == first + count - 1 && i < rows.lastIndex) "  ▼" else "")
+                when {
+                    i == rows.lastIndex -> "  ·  ▼ All Apps"
+                    i == first + count - 1 -> "  ▼"
+                    else -> ""
+                }
             row.title.text = row.category.title + more
         }
         viewport.showWindow(first, count)

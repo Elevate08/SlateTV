@@ -144,7 +144,7 @@
             <include layout="@layout/home_calendar_panel" />
         </LinearLayout>
 
-        <!-- Bottom Dock: Category Rows of Pinned Apps + Minimal Action Pills -->
+        <!-- Bottom Dock: Category Rows of Pinned Apps + the Next Photo Pill -->
         <LinearLayout
             android:id="@+id/dockContainer"
             android:layout_width="match_parent"
@@ -184,7 +184,7 @@
                         android:orientation="vertical" />
                 </com.stasisstate.slatetv.ui.RowViewport>
 
-                <!-- Compact Action Pills on the Right -->
+                <!-- Next Photo pill on the right -->
                 <LinearLayout
                     android:id="@+id/actionPillsContainer"
                     android:layout_width="wrap_content"
@@ -196,19 +196,6 @@
                     android:clipToPadding="false"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <ImageButton
-                        android:id="@+id/btnAllApps"
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        android:layout_marginEnd="10dp"
-                        android:background="@drawable/bg_action_pill"
-                        android:contentDescription="@string/all_apps"
-                        android:focusable="true"
-                        android:focusableInTouchMode="true"
-                        android:padding="11dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_apps_grid" />
 
                     <ImageButton
                         android:id="@+id/btnNextPhoto"
