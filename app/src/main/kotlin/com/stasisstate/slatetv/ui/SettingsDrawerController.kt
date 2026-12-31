@@ -261,6 +261,20 @@ internal class SettingsDrawerController(
             rebuild(lastSyncStatus)
         }
 
+        addRow(
+            "Google Play Category Lookup",
+            if (settings.playCategoryLookup) {
+                "On — sends some apps' package names to Google to sort them"
+            } else {
+                "Off — no package names are sent to Google"
+            },
+            "play-category-lookup",
+        ) {
+            val updated = preferences.update { it.copy(playCategoryLookup = !it.playCategoryLookup) }
+            onSettingsChanged(updated, false, false)
+            rebuild(lastSyncStatus)
+        }
+
         val hiddenCount = dockPreferences.getHiddenPackages().size
         if (hiddenCount > 0) {
             addRow(

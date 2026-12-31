@@ -576,6 +576,15 @@ class HomeActivity : AppCompatActivity() {
         submitRows { hudContainer.post { ensureValidFocus() } }
     }
 
+    private fun applyCategoryLookupSetting() {
+        if (currentSettings.playCategoryLookup) {
+            app.categoryResolver.onNetworkRestored()
+            lookUpCategories()
+        } else {
+            categoryJob?.cancel()
+        }
+    }
+
     /** Asks the Play Store about shown apps we can't place, one at a time, off the drawing path. */
     private fun lookUpCategories() {
         if (categoryJob?.isActive == true) return
@@ -645,7 +654,9 @@ class HomeActivity : AppCompatActivity() {
                 if (currentSettings.disabledShelfPluginIds != updated.disabledShelfPluginIds) {
                     shelfManager.refresh()
                 }
+                val lookupToggled = currentSettings.playCategoryLookup != updated.playCategoryLookup
                 currentSettings = updated
+                if (lookupToggled) applyCategoryLookupSetting()
                 applyUiPreferences(updated)
                 app.wallpaperManager.applySettings(updated, pluginChanged)
                 if (appsChanged) reloadApps()

@@ -17,6 +17,7 @@ data class LauncherSettings(
     val disabledShelfPluginIds: Set<String> = emptySet(),
     val showSideloadedApps: Boolean = false,
     val showCalendarEvents: Boolean = false,
+    val playCategoryLookup: Boolean = true,
 ) {
     val rotationIntervalLabel: String
         get() = when (rotationIntervalSeconds) {
@@ -68,6 +69,7 @@ class LauncherPreferences(
         disabledShelfPluginIds = prefs.getStringSet("disabled_shelf_plugin_ids", emptySet()).orEmpty().toSet(),
         showSideloadedApps = prefs.getBoolean(KEY_SHOW_SIDELOADED, false),
         showCalendarEvents = prefs.getBoolean(KEY_SHOW_CALENDAR_EVENTS, false),
+        playCategoryLookup = prefs.getBoolean(KEY_PLAY_CATEGORY_LOOKUP, true),
     )
 
     fun update(transform: (LauncherSettings) -> LauncherSettings): LauncherSettings {
@@ -89,6 +91,7 @@ class LauncherPreferences(
             .putStringSet("disabled_shelf_plugin_ids", settings.disabledShelfPluginIds.toSet())
             .putBoolean(KEY_SHOW_SIDELOADED, settings.showSideloadedApps)
             .putBoolean(KEY_SHOW_CALENDAR_EVENTS, settings.showCalendarEvents)
+            .putBoolean(KEY_PLAY_CATEGORY_LOOKUP, settings.playCategoryLookup)
             .apply()
     }
 
@@ -104,6 +107,7 @@ class LauncherPreferences(
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_SHOW_SIDELOADED = "show_sideloaded_apps"
         private const val KEY_SHOW_CALENDAR_EVENTS = "show_calendar_events"
+        private const val KEY_PLAY_CATEGORY_LOOKUP = "play_category_lookup"
 
         /** Background source written the first time preferences are opened on this device. */
         internal fun initialActivePluginId(isFreshInstall: Boolean): String =

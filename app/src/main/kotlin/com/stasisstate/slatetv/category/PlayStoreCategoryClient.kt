@@ -2,13 +2,16 @@ package com.stasisstate.slatetv.category
 
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 /**
  * Reads `applicationCategory` from an app's public Play Store page. The package name is the only
@@ -23,28 +26,43 @@ class PlayStoreCategoryClient(
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
-    suspend fun fetch(packageName: String): CategoryFetch = withContext(Dispatchers.IO) {
+    /** Cancelling the caller cancels the request, whether it is queued or already sent. */
+    suspend fun fetch(packageName: String): CategoryFetch {
         val url = baseUrl.newBuilder()
             .addQueryParameter("id", packageName)
             .addQueryParameter("hl", "en_US")
             .addQueryParameter("gl", "US")
             .build()
-        try {
-            client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                when {
-                    response.code == 404 -> CategoryFetch.Missing
-                    !response.isSuccessful -> CategoryFetch.ServerError
-                    else -> {
-                        val page = response.body?.source()?.let { source ->
-                            source.request(MAX_PAGE_BYTES)
-                            source.buffer.readUtf8()
-                        }.orEmpty()
-                        parsePlayCategory(page)?.let { CategoryFetch.Found(it) } ?: CategoryFetch.Missing
-                    }
+        val call = client.newCall(Request.Builder().url(url).build())
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    continuation.resume(CategoryFetch.Unreachable)
                 }
-            }
-        } catch (_: IOException) {
-            CategoryFetch.Unreachable
+
+                override fun onResponse(call: Call, response: Response) {
+                    continuation.resume(
+                        try {
+                            response.use(::read)
+                        } catch (_: IOException) {
+                            CategoryFetch.Unreachable
+                        },
+                    )
+                }
+            })
+        }
+    }
+
+    private fun read(response: Response): CategoryFetch = when {
+        response.code == 404 -> CategoryFetch.Missing
+        !response.isSuccessful -> CategoryFetch.ServerError
+        else -> {
+            val page = response.body?.source()?.let { source ->
+                source.request(MAX_PAGE_BYTES)
+                source.buffer.readUtf8()
+            }.orEmpty()
+            parsePlayCategory(page)?.let { CategoryFetch.Found(it) } ?: CategoryFetch.Missing
         }
     }
 
