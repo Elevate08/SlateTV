@@ -75,6 +75,12 @@ class CategoryRowsInstrumentedTest {
                 settle(350)
             }
 
+            scenario.onActivity {
+                val rows = it.findViewById<ViewGroup>(R.id.homeRows)
+                fun title(i: Int) = rows.getChildAt(i).findViewById<TextView>(R.id.homeRowTitle).text.toString()
+                assertTrue("the bottom row says what Down opens", title(rows.childCount - 1).endsWith("▼ All Apps"))
+                assertTrue(!title(0).contains("All Apps"))
+            }
             assertEquals(labels[0], focused())
             press(KeyEvent.KEYCODE_DPAD_RIGHT)
             assertEquals(labels[1], focused())
