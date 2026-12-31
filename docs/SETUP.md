@@ -2,6 +2,8 @@
 
 Slate TV (`com.stasisstate.slatetv`) is a single APK. Every connector is built in, so you don't need any companion apps.
 
+To make Slate TV the Home screen, follow [stasisstate.com/slatetv-setup.html](https://stasisstate.com/slatetv-setup.html). It has steps for each TV and computer, scripts that run them, and how to undo.
+
 ---
 
 ## 1. Install
@@ -10,9 +12,9 @@ Install from Google Play, or sideload over ADB.
 
 ### Enable ADB debugging
 
-1. **Unlock Developer options.** Open **Settings → System → About** (on SHIELD: **Settings → Device Preferences → About**). Select **Build** (labelled **Android TV OS build** on Google TV) 7 times.
+1. **Unlock Developer options.** Open **Settings → System → About** (on SHIELD and older Android TVs: **Settings → Device Preferences → About**). Select **Build** (labelled **Android TV OS build** on Google TV) 7 times.
 2. **Turn on debugging.** In **Settings → System → Developer options**, turn on **USB debugging**, then one of:
-   - **Wireless debugging** (Google TV, Android 11+). Open it, then select **Pair device with pairing code**. Note the IP, port and code it shows.
+   - **Wireless debugging** (Google TV and other newer TVs; Google lists Android 13 or later for TVs). Open it, then select **Pair device with pairing code**. Note the IP, port and code it shows.
    - **Network debugging** (SHIELD and older Android TV). The TV listens on port `5555`.
 3. **Connect.** Accept the **Allow debugging?** prompt on the TV.
    ```bash
@@ -48,7 +50,7 @@ On first launch, if Slate TV isn't already your Home app, a welcome screen offer
    adb shell cmd package set-home-activity --user current com.stasisstate.slatetv/.ui.HomeActivity
    adb shell cmd package resolve-activity --brief --user current --query-flags 65536 -a android.intent.action.MAIN -c android.intent.category.HOME
    ```
-4. **NVIDIA SHIELD:** if the check still reports `com.google.android.tvlauncher`, turn off Android TV Home:
+4. **Android TV and NVIDIA SHIELD:** if the old home screen still opens or the check reports `com.google.android.tvlauncher`, turn off Android TV Home:
    ```bash
    adb shell pm disable-user --user current com.google.android.tvlauncher
    # Undo
