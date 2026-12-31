@@ -1,5 +1,6 @@
 package com.stasisstate.slatetv.ui
 
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -26,6 +27,7 @@ class CategoryRowsInstrumentedTest {
     private val app = instrumentation.targetContext.applicationContext as SlateApplication
     private var savedPins = emptyList<String>()
     private var savedOverrides = emptyMap<String, AppCategory?>()
+    private var savedHidden = emptySet<String>()
     private lateinit var packages: List<String>
     private lateinit var labels: List<String>
 
@@ -37,6 +39,7 @@ class CategoryRowsInstrumentedTest {
         packages = five.map { it.packageName }
         labels = five.map { it.label }
         savedPins = app.dockPreferences.getPinnedPackages()
+        savedHidden = app.dockPreferences.getHiddenPackages()
         savedOverrides = packages.associateWith { app.categoryResolver.overrideFor(it) }
         app.dockPreferences.setPinnedPackages(packages)
         listOf(
@@ -52,6 +55,7 @@ class CategoryRowsInstrumentedTest {
     fun restore() {
         if (!::packages.isInitialized) return
         app.dockPreferences.setPinnedPackages(savedPins)
+        app.dockPreferences.setHiddenPackages(savedHidden)
         savedOverrides.forEach { (pkg, category) -> app.categoryResolver.setOverride(pkg, category) }
         // Flush before the instrumentation process is killed, or the restore is lost.
         app.getSharedPreferences("slate_dock_prefs", 0).edit().commit()
@@ -78,8 +82,29 @@ class CategoryRowsInstrumentedTest {
             assertEquals(labels[2], focused())
             press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
             assertEquals(labels[4], focused())
+            pressHeld(KeyEvent.KEYCODE_DPAD_DOWN)
+            assertAllApps(scenario, open = false)
+
             press(KeyEvent.KEYCODE_DPAD_DOWN)
-            assertEquals("Down on the last row stays", labels[4], focused())
+            assertAllApps(scenario, open = true)
+            press(KeyEvent.KEYCODE_BACK)
+            assertAllApps(scenario, open = false)
+            assertHomeTileFocused(scenario)
+            assertEquals(labels[4], focused())
+
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            pressHeld(KeyEvent.KEYCODE_DPAD_UP)
+            assertAllApps(scenario, open = true)
+            press(KeyEvent.KEYCODE_DPAD_UP)
+            assertAllApps(scenario, open = false)
+            assertHomeTileFocused(scenario)
+            assertEquals(labels[4], focused())
+
+            // Down while moving the bottom row's tile does not leave home.
+            press(KeyEvent.KEYCODE_MENU)
+            press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN)
+            assertAllApps(scenario, open = false)
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
 
             scenario.recreate()
             settle(1_500)
@@ -91,7 +116,7 @@ class CategoryRowsInstrumentedTest {
             assertEquals("each row remembers its tile", labels[1], focused())
 
             press(KeyEvent.KEYCODE_DPAD_RIGHT)
-            assertEquals("Apps", focused().replace("All ", ""))
+            assertEquals("Next Photo", focused())
             press(KeyEvent.KEYCODE_DPAD_LEFT)
             assertEquals(labels[1], focused())
 
@@ -188,6 +213,45 @@ class CategoryRowsInstrumentedTest {
         } finally {
             shell("settings put global http_proxy :0")
         }
+    }
+
+    @Test
+    fun downOpensAllAppsWhenHomeHasNoRows() {
+        val everything = kotlinx.coroutines.runBlocking { app.appRepository.loadInstalledApps(true) }
+        app.dockPreferences.setPinnedPackages(emptyList())
+        app.dockPreferences.setHiddenPackages(everything.map { it.packageName }.toSet())
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            settle(1_500)
+            scenario.onActivity {
+                assertEquals(0, it.findViewById<ViewGroup>(R.id.homeRows).childCount)
+                assertEquals(R.id.btnNextPhoto, it.currentFocus?.id)
+            }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+            settle(500)
+            assertAllApps(scenario, open = true)
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            settle(500)
+            assertAllApps(scenario, open = false)
+            scenario.onActivity { assertEquals(R.id.btnNextPhoto, it.currentFocus?.id) }
+        }
+    }
+
+    /** One auto-repeat of a key that is being held down. */
+    private fun pressHeld(keyCode: Int) {
+        val now = SystemClock.uptimeMillis()
+        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 1))
+        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+        settle(350)
+    }
+
+    private fun assertAllApps(scenario: ActivityScenario<HomeActivity>, open: Boolean) = scenario.onActivity {
+        val expected = if (open) View.VISIBLE else View.GONE
+        assertEquals(expected, it.findViewById<View>(R.id.allAppsOverlay).visibility)
+    }
+
+    private fun assertHomeTileFocused(scenario: ActivityScenario<HomeActivity>) = scenario.onActivity {
+        val rows = it.findViewById<ViewGroup>(R.id.homeRows)
+        assertTrue("focus is back on a home tile", rows.hasFocus())
     }
 
     private fun settle(ms: Long) {

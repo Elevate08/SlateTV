@@ -22,7 +22,7 @@ class AllAppsOverlayController(
     private var pinnedPackages: Set<String> = emptySet()
 
     init {
-        recyclerView.layoutManager = GridLayoutManager(overlayView.context, 5)
+        recyclerView.layoutManager = GridLayoutManager(overlayView.context, COLUMNS)
         recyclerView.adapter = adapter
     }
 
@@ -48,6 +48,10 @@ class AllAppsOverlayController(
         if (!isVisible) return
         overlayView.visibility = View.GONE
         onClosed()
+    }
+
+    private companion object {
+        const val COLUMNS = 5
     }
 
     private inner class GridAdapter : RecyclerView.Adapter<GridViewHolder>() {
@@ -105,11 +109,18 @@ class AllAppsOverlayController(
                 true
             }
             itemView.setOnKeyListener { _, keyCode, event ->
-                if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_MENU) {
-                    onAppContextAction(app)
-                    true
-                } else {
-                    false
+                when {
+                    event.action != KeyEvent.ACTION_DOWN -> false
+                    keyCode == KeyEvent.KEYCODE_MENU -> {
+                        onAppContextAction(app)
+                        true
+                    }
+                    // Up from the top row goes back home; a held Up stops there.
+                    keyCode == KeyEvent.KEYCODE_DPAD_UP && bindingAdapterPosition in 0 until COLUMNS -> {
+                        if (event.repeatCount == 0) close()
+                        true
+                    }
+                    else -> false
                 }
             }
             itemView.setOnFocusChangeListener { v, hasFocus ->

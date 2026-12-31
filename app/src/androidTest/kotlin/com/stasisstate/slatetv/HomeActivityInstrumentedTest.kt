@@ -1,5 +1,6 @@
 package com.stasisstate.slatetv
 
+import android.view.KeyEvent
 import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,7 +27,7 @@ class HomeActivityInstrumentedTest {
                 val backdropA = activity.findViewById<View>(R.id.backdropLayerA)
                 val backdropB = activity.findViewById<View>(R.id.backdropLayerB)
                 val btnSettings = activity.findViewById<View>(R.id.btnSettings)
-                val btnAllApps = activity.findViewById<View>(R.id.btnAllApps)
+                val btnNextPhoto = activity.findViewById<View>(R.id.btnNextPhoto)
 
                 val root = activity.findViewById<android.view.ViewGroup>(R.id.rootContainer)
                 val backdropContainer = activity.findViewById<View>(R.id.backdropContainer)
@@ -43,7 +44,7 @@ class HomeActivityInstrumentedTest {
                     backdropA.alpha > 0.5f || backdropB.alpha > 0.5f,
                 )
                 assertEquals(View.VISIBLE, btnSettings.visibility)
-                assertEquals(View.VISIBLE, btnAllApps.visibility)
+                assertEquals(View.VISIBLE, btnNextPhoto.visibility)
                 assertNotNull("TV remote focus must be assigned", activity.currentFocus)
             }
         }
@@ -68,9 +69,18 @@ class HomeActivityInstrumentedTest {
                 assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.settingsOverlay).visibility)
                 activity.onBackPressedDispatcher.onBackPressed()
                 assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsOverlay).visibility)
+            }
 
-                activity.findViewById<View>(R.id.btnAllApps).performClick()
-                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.allAppsOverlay).visibility)
+            // Down from wherever focus starts walks the rows and then opens All Apps.
+            var open = false
+            var presses = 0
+            while (!open && presses++ < 20) {
+                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+                Thread.sleep(300)
+                scenario.onActivity { open = it.findViewById<View>(R.id.allAppsOverlay).visibility == View.VISIBLE }
+            }
+            assertTrue("Down reaches All Apps", open)
+            scenario.onActivity { activity ->
                 activity.onBackPressedDispatcher.onBackPressed()
                 assertEquals(View.GONE, activity.findViewById<View>(R.id.allAppsOverlay).visibility)
             }

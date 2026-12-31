@@ -39,7 +39,7 @@ class HomeFocusKeyTest {
         assertTrue(HomeFocusKey.HaTile("light.x", 0).sameItem(HomeFocusKey.HaTile("light.x", 3)))
         assertFalse(HomeFocusKey.Dock("com.a", 0).sameItem(HomeFocusKey.Dock("com.b", 0)))
         assertFalse(HomeFocusKey.ShelfCard("s1", "c", 0).sameItem(HomeFocusKey.ShelfCard("s2", "c", 0)))
-        assertFalse(HomeFocusKey.Pill(HomeFocusKey.PILL_ALL_APPS).sameItem(HomeFocusKey.Dock("com.a", 0)))
+        assertFalse(HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO).sameItem(HomeFocusKey.Dock("com.a", 0)))
         assertFalse(HomeFocusKey.Dock("com.a", 0).sameItem(null))
         assertTrue(HomeFocusKey.SettingsGear.sameItem(HomeFocusKey.SettingsGear))
         assertFalse(HomeFocusKey.SettingsGear.sameItem(HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO)))
@@ -68,17 +68,24 @@ class HomeFocusKeyTest {
     }
 
     @Test
-    fun nothingRememberedGoesToFirstDockItemNotAllApps() {
+    fun nothingRememberedGoesToFirstDockItemNotThePill() {
         assertEquals(DockRowTarget.Item(0), resolveDockRowTarget(dock, null))
         assertEquals(DockRowTarget.Item(0), resolveDockRowTarget(dock, HomeFocusKey.HaTile("light.x", 0)))
         assertEquals(DockRowTarget.Item(0), resolveDockRowTarget(dock, HomeFocusKey.SettingsGear))
     }
 
     @Test
-    fun allAppsPillIsOnlyTheLastResortForAnEmptyDock() {
-        val allApps = DockRowTarget.Pill(HomeFocusKey.PILL_ALL_APPS)
-        assertEquals(allApps, resolveDockRowTarget(emptyList(), null))
-        assertEquals(allApps, resolveDockRowTarget(emptyList(), HomeFocusKey.Dock("com.a", 1)))
+    fun nextPhotoPillIsOnlyTheLastResortForAnEmptyDock() {
+        val pill = DockRowTarget.Pill(HomeFocusKey.PILL_NEXT_PHOTO)
+        assertEquals(pill, resolveDockRowTarget(emptyList(), null))
+        assertEquals(pill, resolveDockRowTarget(emptyList(), HomeFocusKey.Dock("com.a", 1)))
+    }
+
+    @Test
+    fun savedAllAppsPillFromAnOlderVersionResolvesLikeNothingRemembered() {
+        val saved = HomeFocusKey.decode(listOf("pill", "allApps"))
+        assertEquals(DockRowTarget.Item(0), resolveDockRowTarget(dock, saved))
+        assertEquals(DockRowTarget.Pill(HomeFocusKey.PILL_NEXT_PHOTO), resolveDockRowTarget(emptyList(), saved))
     }
 
     @Test

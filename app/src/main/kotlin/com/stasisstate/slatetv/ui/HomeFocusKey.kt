@@ -47,7 +47,6 @@ internal sealed interface HomeFocusKey {
     }
 
     companion object {
-        const val PILL_ALL_APPS = "allApps"
         const val PILL_NEXT_PHOTO = "nextPhoto"
         const val SHELF_ACTION_GUIDE = "guide"
         const val SHELF_ACTION_NEXT = "next"
@@ -93,15 +92,16 @@ internal sealed interface DockRowTarget {
 }
 
 /**
- * Resolves a dock-row focus target: a remembered pill stays on that pill; a remembered dock app
- * goes to its current position or the nearest surviving one; anything else goes to the first dock
- * item. The All Apps pill is only used when the dock is empty.
+ * Resolves a dock-row focus target: the remembered Next Photo pill stays on it; a remembered dock
+ * app goes to its current position or the nearest surviving one; anything else, including a pill
+ * that no longer exists, goes to the first dock item. An empty dock leaves only the pill.
  */
 internal fun resolveDockRowTarget(dockPackages: List<String>, key: HomeFocusKey?): DockRowTarget {
-    if (key is HomeFocusKey.Pill) return DockRowTarget.Pill(key.id)
+    val nextPhoto = DockRowTarget.Pill(HomeFocusKey.PILL_NEXT_PHOTO)
+    if (key == HomeFocusKey.Pill(HomeFocusKey.PILL_NEXT_PHOTO)) return nextPhoto
     val index = when (key) {
         is HomeFocusKey.Dock -> resolveListIndex(dockPackages, key.packageName, key.index)
         else -> if (dockPackages.isEmpty()) null else 0
     }
-    return index?.let { DockRowTarget.Item(it) } ?: DockRowTarget.Pill(HomeFocusKey.PILL_ALL_APPS)
+    return index?.let { DockRowTarget.Item(it) } ?: nextPhoto
 }
