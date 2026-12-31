@@ -1,3 +1,7 @@
-1.0.0-beta.10
-- New Slate Collection: 20 built-in wallpapers in a range of styles, available offline. New installs start with it.
-- Returning to the home screen now keeps your place: the app, row or control you left from stays selected instead of jumping to All Apps.
+1.0.0-beta.11
+- New welcome screen helps make Slate TV your Home app, with a setup guide (also in Settings).
+- Home sorts your pinned apps into rows by category.
+- Categories can come from Google Play; turn the lookup off in Settings.
+- Press Down below the bottom row to open All Apps.
+- Settings is now a gear at the top right.
+- The plugin catalog has been removed; built-in features stay.
