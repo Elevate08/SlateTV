@@ -1,6 +1,5 @@
-1.0.0-beta.12
-- Pick one built-in wallpaper in Settings, or keep cycling.
-- App tiles no longer have borders.
-- New App Icons setting: rectangles or small squares.
-- Immich is removed. Saved server details and cached photos are deleted on update, and Slate Collection takes over.
-- Jellyfin-specific support is removed, so its rows may show without posters.
+Slate TV is here: a minimal, gallery-first home screen for Android TV.
+- Full-screen wallpapers or your own photos, with a clock
+- Your favorite apps in rows by category
+- Live TV guide and Home Assistant support
+- Free, no ads
